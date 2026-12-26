@@ -1,4 +1,18 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LUNA | 月と軌道</title>
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#080e20">
+<meta name="application-name" content="LUNA">
+<meta name="apple-mobile-web-app-title" content="LUNA">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" sizes="192x192" href="./luna-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./luna-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./luna-180.png">
+<link rel="manifest" href="./luna.webmanifest">
+<script>
+let lunaPrompt=null
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();lunaPrompt=event})
+window.addEventListener('appinstalled',()=>{lunaPrompt=null;document.getElementById('installLuna').hidden=true;document.getElementById('dlg').close()})
+</script>
+<title>LUNA | 月と軌道</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 28% 40%,#15213e 0%,#080e20 43%,#050916 80%);color:#f4f5ff;font:14px system-ui,sans-serif;min-height:100vh;font-variant-numeric:tabular-nums}#stars{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
 header,nav,.row,footer,.tabs{display:flex;align-items:center;justify-content:space-between;gap:10px}header{height:83px;border-bottom:1px solid #ffffff18}main{width:min(1140px,92%);margin:auto}strong{font:600 22px system-ui;letter-spacing:5px;display:flex;align-items:center;gap:13px}i{display:block;width:29px;height:29px;border-radius:100%;box-shadow:inset 9px -4px #b4abff;transform:rotate(-20deg)}button,input,select{font:inherit;color:inherit;background:#10172b;border:1px solid #ffffff24;border-radius:10px;padding:10px 15px;cursor:pointer;color-scheme:dark}button:hover,select:hover{background:#282e49}nav button{background:none;border:0;color:#9ca9c4;padding:11px 22px}button.active,.primary{background:#b7afff;color:#101229;font-weight:bold}nav button.active{background:#a29aff22;color:#cec8ff}small,.sub,label{color:#99aac6;font-size:12px;letter-spacing:.04em}#scene{display:grid;grid-template-columns:56% 44%;align-items:center;min-height:clamp(480px,63vh,690px)}.view{position:relative;text-align:center}#sky{width:100%;height:clamp(425px,56vh,640px);display:block}.caption{color:#c9d2e8;font-size:13px;letter-spacing:2px}aside{padding:26px 5% 24px 8%}.eyebrow{font-size:11px;letter-spacing:3px;color:#b6abff;font-weight:600}h1{font-size:34px;margin:9px 0 18px;letter-spacing:.05em}.metrics{display:flex;gap:40px;border-bottom:1px solid #ffffff20;padding-bottom:23px;margin-bottom:23px}.num{font-size:24px;margin-top:5px}.big{font-size:38px;font-weight:500;letter-spacing:.01em}em{font-size:16px;color:#b8c4dc;font-style:normal;margin-left:5px}#diff{color:#87e1d4;font-size:13px}#chart{width:100%;height:139px;touch-action:none;cursor:crosshair;display:block}.panel{border:1px solid #ffffff20;background:#0f162bd9;padding:20px 26px;border-radius:20px;margin:8px 0 20px}.date{display:flex;align-items:center;gap:9px}input{font-size:17px;max-width:250px}#rail{display:block;width:100%;height:74px;touch-action:none;cursor:ew-resize}.play{display:flex;gap:8px;align-items:center}.play button{width:44px;padding:10px 0}#go{border-radius:50%;height:44px}footer{justify-content:center;padding-bottom:22px}footer button,.link{color:#aebad4;background:none;border:0;font-size:12px;padding:5px}dialog{background:#10172b;color:white;border:1px solid #394462;border-radius:18px;width:min(94%,500px);padding:22px;line-height:1.8}dialog::backdrop{background:#000a}.event{display:flex;justify-content:space-between;width:100%;margin-top:9px}#extra{line-height:2;color:#bdc9e1}#extra button{margin:5px 5px 0 0}h2{font-size:18px;margin:0}#pick{min-height:170px}#mode{border-radius:20px;font-size:13px}
@@ -39,7 +53,14 @@ header,nav,.row,footer,.tabs{display:flex;align-items:center;justify-content:spa
 .triad #extra .orbRow{display:flex;gap:5px;margin:8px 0}.triad #extra .orbRow button{flex:1;margin:0;padding:9px 2px;white-space:nowrap;font-size:13px}.triad #extra .orbRow button:nth-child(2){flex:1.3}
 .triad #chart{height:97px}.triad .metrics{margin-bottom:12px;padding-bottom:12px}.triad #angleText{line-height:1.65;font-size:13px}.triad #angleText b{color:#d2c3ff}.triad .caption{letter-spacing:0}.triad .metrics>div:first-child .num{color:#d4c6ff}
 @media(max-width:760px){.triad #sky{height:min(90vw,38vh)}.triad .metrics{position:static;max-width:none;gap:24px;display:flex;padding:4px 0 6px;margin-bottom:4px}.triad .metrics .num{font-size:21px!important}.triad h1{display:none}.triad #chart{display:none}.triad aside{padding-top:3px}.triad #extra .orbRow button{font-size:12px;padding:8px 1px}.triad #extra .orbRow{margin:5px 0}.triad #angleText{font-size:12px}}
-</style><canvas id="stars"></canvas><main><header><strong><i></i>LUNA</strong><nav><button class="active">月を観測</button><button>軌道を見る</button><button>日食・月食</button><button>季節の実験</button></nav><button id="mode">◷　現在に戻る</button></header>
+</style><style>
+.appbar{display:flex;align-items:center;gap:6px}
+#installLuna{padding:9px 12px;background:#2b264c;color:#dedaff;border-radius:22px;font-size:13px}
+@media(max-width:1080px){nav button{padding:9px 8px}header{flex-wrap:wrap;height:auto;padding:13px 0}nav{order:3;width:100%}nav button{flex:1}}
+@media(max-width:760px){nav button{padding:8px 0}#installLuna,#mode{font-size:11px;padding:8px 9px}strong{gap:6px;letter-spacing:3px}.appbar{gap:4px}}
+@media(max-width:350px){strong{font-size:15px;letter-spacing:2px}#installLuna,#mode{padding:7px 5px}}
+@media(display-mode:standalone),(display-mode:fullscreen){#installLuna{display:none}}
+</style><canvas id="stars"></canvas><main><header><strong><i></i>LUNA</strong><nav><button class="active">月を観測</button><button>軌道を見る</button><button>日食・月食</button><button>季節の実験</button></nav><div class="appbar"><button id="installLuna">インストール</button><button id="mode">◷　現在に戻る</button></div></header>
 <div id="scene"><div class="view"><canvas id="sky"></canvas><div class="caption" id="cap"></div></div><aside><div class="eyebrow" id="tag"></div><h1 id="title1"></h1><div class="metrics" id="met"></div><label>地球と月の距離</label><div class="row"><span id="distance"></span><span id="diff"></span></div><canvas id="chart"></canvas><div id="extra"></div></aside><section id="lab" hidden>
 <div class="row"><h2>地軸の傾き <output id="angleVal"></output></h2><select id="place" aria-label="観測地点"><option value="35.58">川崎（北緯35.6°）</option><option value="43.06">札幌（北緯43.1°）</option><option value="26.21">那覇（北緯26.2°）</option><option value="0">赤道（0°）</option><option value="-33.87">シドニー（南緯33.9°）</option><option value="69.65">トロムソ（北緯69.7°）</option><option value="-77.85">南極・マクマード（南緯77.9°）</option></select></div>
 <input type="range" min="0" max="90" step="0.1" value="23.4" id="tilt" aria-label="地軸の傾き">
@@ -782,4 +803,20 @@ if(location.hash==='#orbit'){setTab(1);draw()}
 if(location.hash==='#seasons'){setTab(3);draw()}
 
 if(location.hash==='#eclipses')list();if(location.hash==='#moons')calendarOpen()
+</script><script>
+const lunaInstall=document.getElementById('installLuna')
+if(navigator.standalone)lunaInstall.hidden=true
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+ navigator.serviceWorker.register('./luna-sw.js',{scope:'./luna.html',updateViaCache:'none'}).catch(err=>console.warn('LUNA offline',err))
+}
+lunaInstall.onclick=async()=>{
+ pause()
+ if(lunaPrompt){
+  const promptEvent=lunaPrompt;lunaPrompt=null
+  try{await promptEvent.prompt();await promptEvent.userChoice;return}catch{}
+ }
+ heading.textContent='LUNA をインストール'
+ content.innerHTML='<p><img width="64" height="64" style="border-radius:16px;vertical-align:middle;margin-right:14px" src="./luna-192.png" alt="">LUNA 月と軌道</p><p><b>Android の Chrome</b><br>右上の「︙」から「ホーム画面に追加」を選び、「インストール」をタップします。</p><p><b>iPhone の Safari</b><br>共有メニューで「ホーム画面に追加」を選び、「Webアプリとして開く」があればオンにして追加します。</p><p class="sub">アプリ内ブラウザの場合は Chrome または Safari で開いてください。すでにインストール済みの場合はアプリ一覧をご確認ください。</p>'
+ dlg.showModal();dlg.scrollTop=0
+}
 </script></html>

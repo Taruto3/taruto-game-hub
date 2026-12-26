@@ -1,0 +1,18 @@
+{
+ "name":"LUNA 月と軌道",
+ "short_name":"LUNA",
+ "description":"月の満ち欠け、地球と太陽の位置関係、日食と月食を観察できる天体シミュレーター",
+ "lang":"ja",
+ "id":"./luna.html",
+ "scope":"./luna.html",
+ "start_url":"./luna.html",
+ "display":"standalone",
+ "theme_color":"#080e20",
+ "background_color":"#080e20",
+ "prefer_related_applications":false,
+ "icons":[
+  {"src":"./luna-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+  {"src":"./luna-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+  {"src":"./luna-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+ ]
+}
