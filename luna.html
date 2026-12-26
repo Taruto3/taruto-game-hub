@@ -25,7 +25,17 @@ header,nav,.row,footer,.tabs{display:flex;align-items:center;justify-content:spa
 .location{width:100%;margin:12px 0}.filters{margin:10px 0}.filters button,.actions button{flex:1}.actions,.sight{display:flex;align-items:center;gap:6px;justify-content:space-between;margin:5px 0}.sight b{color:#8ae6d5;font-size:12px}.angles{font-size:13px;line-height:1.7;margin:9px 0;color:#d6defc}.coords input{width:100%;padding:7px;font-size:15px}#atlas{width:100%;aspect-ratio:2;display:block;border-radius:10px;margin:12px auto;cursor:crosshair}#geoMsg{font-size:12px;color:#ffe099}dialog{max-height:88dvh}.event{font-size:13px;padding:9px}.eclipse #chart{display:none}.eclipse aside{padding-top:12px}.eclipse .metrics{padding-bottom:10px;margin-bottom:10px}.eclipse #extra button{font-size:13px;line-height:1.45;padding:9px 6px}.eclipse .big{font-size:25px}.eclipse #extra{margin-top:10px}
 @media(max-width:760px){.eclipse #sky{height:clamp(170px,26vh,310px)}.eclipse #extra button{font-size:12px;padding:8px 4px}.eclipse #extra .sight button{max-width:62%}.eclipse .angles{margin:5px 0}.eclipse .caption{letter-spacing:0}.eclipse #extra{margin-top:4px}.eclipse .metrics{top:6px}.eclipse h1{margin-bottom:7px}dialog{padding:14px}.eclipse .big{font-size:20px}}
 </style>
-<canvas id="stars"></canvas><main><header><strong><i></i>LUNA</strong><nav><button class="active">月を観測</button><button>軌道を見る</button><button>日食・月食</button><button>季節の実験</button></nav><button id="mode">◷　現在に戻る</button></header>
+<style>.moonBar{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ffffff1c;margin-top:9px;padding-top:7px}
+#extra .moonJump{background:none;border:0;padding:0;text-align:right;line-height:1.6;color:white;margin:0}
+#extra #moonOpen{background:#272347;color:#d8d2ff;border-color:#786cc0;margin:0;padding:10px}
+.moonTag{font-size:11px;display:inline-block;padding:2px 7px;border-radius:6px;background:#383056;color:#e1d8ff;line-height:1.6}
+.m0,.m4,.m5{background:#453424;color:#ffdb9e}.m1,.m2{background:#163757;color:#9ee1ff}.m3{color:#ffad9e;background:#512636}.m6,.m7{background:#133c3e;color:#a7efe0}
+.tagSet{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
+.calNav{margin-top:12px}.calNav select{flex:1;min-width:0}.calNav button:disabled{opacity:.35}
+.moonRow{display:block;text-align:left;width:100%;padding:10px 12px;margin:7px 0}.moonRow small{white-space:nowrap}
+#meaning{font-size:12px;color:#b9c8e0;margin:14px 0}#meaning summary{cursor:pointer;color:#cbc0ff}
+@media(max-width:760px){.moonBar{margin-top:4px}#extra #moonOpen{padding:8px;font-size:12px}.moonRow{padding:8px}.moonRow .row{gap:4px}.calNav select{padding:8px 3px}}
+</style><canvas id="stars"></canvas><main><header><strong><i></i>LUNA</strong><nav><button class="active">月を観測</button><button>軌道を見る</button><button>日食・月食</button><button>季節の実験</button></nav><button id="mode">◷　現在に戻る</button></header>
 <div id="scene"><div class="view"><canvas id="sky"></canvas><div class="caption" id="cap"></div></div><aside><div class="eyebrow" id="tag"></div><h1 id="title1"></h1><div class="metrics" id="met"></div><label>地球と月の距離</label><div class="row"><span id="distance"></span><span id="diff"></span></div><canvas id="chart"></canvas><div id="extra"></div></aside><section id="lab" hidden>
 <div class="row"><h2>地軸の傾き <output id="angleVal"></output></h2><select id="place" aria-label="観測地点"><option value="35.58">川崎（北緯35.6°）</option><option value="43.06">札幌（北緯43.1°）</option><option value="26.21">那覇（北緯26.2°）</option><option value="0">赤道（0°）</option><option value="-33.87">シドニー（南緯33.9°）</option><option value="69.65">トロムソ（北緯69.7°）</option><option value="-77.85">南極・マクマード（南緯77.9°）</option></select></div>
 <input type="range" min="0" max="90" step="0.1" value="23.4" id="tilt" aria-label="地軸の傾き">
@@ -519,6 +529,76 @@ function centralSite(){
  ev=globalView(src);globe=false;jump(ev.best??ev.peak)
 }
 
+const fullCache=new Map(),monthNames='ウルフ スノー ワーム ピンク フラワー ストロベリー バック スタージョン コーン ハンターズ ビーバー コールド'.split(' '),specials=['スーパームーン','マイクロムーン','ブルームーン','ブラッドムーン','ハーベストムーン','ハンターズムーン','年内で最も近い','年内で最も遠い']
+const yStart=y=>Date.parse(y+'-01-01T00:00+09:00')
+function fullYear(y){
+ if(fullCache.has(y))return fullCache.get(y)
+ const begin=yStart(y),stop=yStart(y+1),rows=[],aps=[],red=[]
+ let q=A.SearchLunarApsis(new Date(begin-32*D))
+ while(+q.time.date<stop+32*D){aps.push(q);q=A.NextLunarApsis(q)}
+ let e=A.SearchLunarEclipse(new Date(begin-3*D))
+ while(+e.peak.date<stop+3*D){if(e.kind==='total')red.push(e);e=A.NextLunarEclipse(e.peak)}
+ for(let z=begin;z<stop;){
+  let time=+A.SearchMoonPhase(180,new Date(z),32).date
+  if(time>=stop)break
+  let d=dist(time),date=fmt(time),month=+date.slice(5,7),flags=[]
+  const nearest=k=>aps.filter(p=>p.kind===k).sort((a,b)=>Math.abs(a.time.date-time)-Math.abs(b.time.date-time))[0].dist_km
+  let near=nearest(0),far=nearest(1),ratio=(d-near)/(far-near)
+  if(ratio<=.1)flags.push(0)
+  if(ratio>=.9)flags.push(1)
+  if(rows.some(p=>p.month===month))flags.push(2)
+  let eclipse=red.find(p=>Math.abs(p.peak.date-time)<D)
+  if(eclipse)flags.push(3)
+  rows.push({time,d,date,month,flags,eclipse,name:monthNames[month-1]+'ムーン'})
+  z=time+25*D
+ }
+ const equinox=+A.Seasons(y).sep_equinox.date
+ const harvest=rows.reduce((a,b)=>Math.abs(a.time-equinox)<Math.abs(b.time-equinox)?a:b)
+ harvest.flags.push(4)
+ rows[rows.indexOf(harvest)+1].flags.push(5)
+ for(let p of rows)if(p.month===10&&!p.flags.includes(5))p.name='10月の満月'
+ rows.reduce((a,b)=>a.d<b.d?a:b).flags.push(6)
+ rows.reduce((a,b)=>a.d>b.d?a:b).flags.push(7)
+ fullCache.set(y,rows);return rows
+}
+const moonTags=p=>p.flags.filter(i=>specials[i]!==p.name).map(i=>'<span class="moonTag m'+i+'">'+specials[i]+'</span>').join('')
+let moonKey='',shownMoon,calendarYear,moonFilter=-1
+function moonPanel(){
+ const day=fmt(t).slice(0,10),y=+day.slice(0,4)
+ if(moonKey===day&&by('moonOpen'))return
+ moonKey=day
+ shownMoon=fullYear(y).find(p=>p.date.slice(0,10)>=day)||(y<2100?fullYear(y+1)[0]:fullYear(y).at(-1))
+ let p=shownMoon,now=day===p.date.slice(0,10)
+ extra.innerHTML='<div class="moonBar"><button id="moonOpen" onclick="calendarOpen()">満月カレンダー</button><button class="moonJump" onclick="showMoon(shownMoon.time)"><small>'+(now?'選択日の満月':p.time<t?'前の満月':'次の満月')+'　'+p.date.slice(5).replace('-','/').replace('T',' ')+'</small><br><b>'+p.name+'</b></button></div><div class="tagSet">'+moonTags(p)+'</div>'+(now&&p.eclipse?'<button onclick="redView()">皆既月食の最大へ</button>':'')
+}
+function redView(){
+ ev=localEvent(shownMoon.eclipse,false);globe=false;setTab(2);jump(ev.peak)
+}
+function showMoon(z){dlg.close();setTab(0);jump(z)}
+function calendarOpen(y=+fmt(t).slice(0,4),filter=-1){
+ pause();calendarYear=Math.max(1900,Math.min(2100,y));moonFilter=filter
+ heading.textContent='満月カレンダー'
+ content.innerHTML='<div class="row calNav"><button id="prevCal">前年</button><select id="yearCal" aria-label="満月の年">'+Array.from({length:201},(_,i)=>'<option value="'+(1900+i)+'">'+(1900+i)+'年</option>').join('')+'</select><button id="nextCal">翌年</button></div><div class="row calNav"><select id="pickKind" aria-label="満月の種類"><option value="-1">すべての満月</option>'+specials.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select><button id="findNext">次の該当日</button></div><details id="meaning"><summary>名前と判定基準について</summary>月別の愛称は北米などで使われる呼び方の一例。色を表す名前でも実際にその色になるとは限りません。<br>スーパー／マイクロは統一基準がないため、満月に時間的に最も近い近地点・遠地点の距離差のうち、近い側／遠い側の各10％を採用。年内の最短・最長は別に表示します。<br>ブルーは日本時間で同じ月の2回目の満月。ブラッドは皆既月食を伴う満月で、観測地によっては見えません。ハーベストは北半球の秋分に最も近い満月、ハンターズはその次の満月です。</details><p class="sub">満月の瞬間（日本時間）・地球と月の中心間距離<br>日付を選ぶとその時刻の月に移動します。</p><div id="calRows"></div>'
+ by('prevCal').disabled=calendarYear===1900;by('nextCal').disabled=calendarYear===2100
+ by('yearCal').value=calendarYear;by('pickKind').value=filter
+ by('prevCal').onclick=()=>calendarOpen(calendarYear-1,moonFilter)
+ by('nextCal').onclick=()=>calendarOpen(calendarYear+1,moonFilter)
+ by('yearCal').onchange=e=>calendarOpen(+e.target.value,moonFilter)
+ by('pickKind').onchange=e=>{moonFilter=+e.target.value;renderRows()}
+ by('findNext').onclick=()=>{
+  for(let yr=+fmt(t).slice(0,4);yr<=2100;yr++){
+   let p=fullYear(yr).find(v=>v.time>t&&(moonFilter===-1||v.flags.includes(moonFilter)))
+   if(p){showMoon(p.time);return}
+  }
+  by('calRows').textContent='選択中の日時から2100年末までに該当する満月はありません。'
+ }
+ renderRows();if(!dlg.open)dlg.showModal();dlg.scrollTop=0
+}
+function renderRows(){
+ by('findNext').textContent=moonFilter<0?'次の満月':'次の該当日'
+ by('calRows').innerHTML=fullYear(calendarYear).filter(p=>moonFilter<0||p.flags.includes(moonFilter)).map(p=>'<button class="moonRow" onclick="showMoon('+p.time+')"><span class="row"><b>'+p.date.slice(5,10).replace('-','/')+'　'+p.name+'</b><small>'+p.date.slice(11)+'</small></span><span class="row"><span class="tagSet">'+moonTags(p)+'</span><small>'+km(p.d)+' km</small></span></button>').join('')||'<p>この年は該当なし。「次の該当日」で観測日時から先を探せます。</p>'
+}
+
 const when=document.getElementById("when")
 const A=Astronomy,D=86400000,H=D/24,R=Math.PI/180,AU=A.KM_PER_AU,lo=Date.parse('1900-01-01T00:00+09:00'),hi=Date.parse('2100-12-31T23:59+09:00'),fmt=t=>new Date(t+9*H).toISOString().slice(0,16),km=x=>Math.round(x).toLocaleString('en-US'),dist=t=>A.GeoMoon(new Date(t)).Length()*AU,wrap=x=>(x%360+360)%360
 let dragging=false,t=Date.now(),tab=0,run=false,ev=null,cache={},prev=0
@@ -592,7 +672,7 @@ if(tab===2){
 details(c,w,h,date)
 }else{
 let phase=ph<6||ph>354?'新月':ph<84?'満ちていく月':ph<96?'上弦の月':ph<174?'満ちていく月':ph<186?'満月':ph<264?'欠けていく月':ph<276?'下弦の月':'有明の月'
-tag.textContent='LUNAR PHASE';title1.textContent=phase;met.innerHTML=metric('月齢',age.toFixed(1),'日')+metric('輝面比',(lit.phase_fraction*100).toFixed(1),'%');extra.innerHTML=''
+tag.textContent='LUNAR PHASE';title1.textContent=phase;met.innerHTML=metric('月齢',age.toFixed(1),'日')+metric('輝面比',(lit.phase_fraction*100).toFixed(1),'%');moonPanel()
 }}
 let events=[]
 function worldEvents(year){
@@ -628,5 +708,5 @@ about.onclick=()=>{if(tab===2){heading.textContent='観測地点と食の見方'
 window.onresize=()=>{starsDraw();draw()};starsDraw();draw()
 if(location.hash==='#seasons'){setTab(3);draw()}
 
-if(location.hash==='#eclipses')list()
+if(location.hash==='#eclipses')list();if(location.hash==='#moons')calendarOpen()
 </script></html>
