@@ -553,11 +553,36 @@ body.forecast h2{font-size:18px}
 #modal .relInfo{font-size:12px;color:#b6cde1}
 @media(max-width:390px){#about{padding:5px 3px}header{padding:0 5px;gap:4px}}
 @media(max-width:335px){b.logo{font-size:14px}#stamp{font-size:10px}}
+#future{min-width:206px}
+.riskCount{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;line-height:1.45;white-space:nowrap}
+.riskCount strong{font-size:14px}
+.riskNote{color:#ffcb74}
+.riskMeaning{font-size:12px;line-height:1.55}
+.riskMeaning div+div{margin-top:4px}
+.riskRow span{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px;font-size:11px}
+.riskRow strong{font-size:12px}
+body.forecast .actions button{padding:7px 8px;font-size:12px}
+body.forecast .actions{gap:5px}
+body.forecast h3{font-size:13px}
+@media(max-width:930px){
+  .rail{top:137px}
+  #future{min-width:0;flex:1.18;padding:5px 7px}
+  #future small{letter-spacing:-.3px}
+  .riskCount,.riskCount strong{font-size:12px}
+  #past b{white-space:normal}
+  body.forecast #riskKey{font-size:11px;padding:7px}
+  body.forecast aside.open{max-height:54%}
+}
+@media(max-width:365px){
+ #future small{font-size:9px;letter-spacing:-.5px}
+ #past{padding:4px}
+ .riskCount,.riskCount strong{font-size:11px}
+}
 </style></head><body>
 <header><b class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#68efdf" stroke-width="2.2" stroke-linejoin="round"><path d="M2 25 14 5 26 25Z M17 11 21 7 31 25H25 M8 16l5 2 3-4 5 3"/></svg>SnowScope<i>JAPAN</i></b><div class="grow"></div><nav id="nav"></nav><div class="grow desk"></div><button id="syncNow" type="button" aria-label="最新の観測値に更新" title="最新の観測値に更新"><span><span id="stamp"></span><small id="state" role="status">保存値</small></span><b>↻</b></button><button onclick="findSite()" aria-label="検索" id="find"></button><button id="about" onclick="info()" aria-label="バージョン情報と改版履歴">ⓘ<small id="version"></small></button></header>
 <main><canvas id="map" aria-label="全国積雪地図"></canvas>
 <div class="quick"><button id="past" onclick="snowfall()"></button><button id="future" onclick="forecast()"></button></div>
-<div class="tools"><span id="riskKey"><b style="color:#ff6c86">● 高</b>　<b style="color:#ffbd54">● 中</b>　警報級の可能性</span><select id="metric" aria-label="表示する数値"></select><select id="area" aria-label="表示地域"></select><button id="tilt" onclick="toggle3()">3D</button><button id="skiToggle" onclick="switchSki()">ゲレンデ</button></div>
+<div class="tools"><span id="riskKey"><b style="color:#ff6c86">● 可能性が高い</b>　<b style="color:#ffbd54">● 可能性あり</b></span><select id="metric" aria-label="表示する数値"></select><select id="area" aria-label="表示地域"></select><button id="tilt" onclick="toggle3()">3D</button><button id="skiToggle" onclick="switchSki()">ゲレンデ</button></div>
 <div class="rail"><button onclick="zoom(1.4)" aria-label="拡大">＋</button><button onclick="zoom(1/1.4)" aria-label="縮小">−</button><button onclick="reset()" aria-label="全国へ">⌂</button><button id="rotate" hidden onclick="rot+=.45;draw()" aria-label="回転">↻</button></div>
 <div class="time float"><div class="scale" id="scale"></div><div class="flex"><button id="play" onclick="play()" aria-label="時間再生">▶</button><b id="clock" style="white-space:nowrap;font-size:12px"></b><input type="range" min="0" id="slider" aria-label="観測時刻"><button onclick="when(times.length-1)" style="white-space:nowrap;font-size:12px">最終</button></div></div>
 <aside id="side"><div id="savedStrip" hidden></div><button class="mini" id="mini" onclick="expand()"></button><div id="panhead" class="line"><small id="ptitle"></small><button class="link" onclick="collapse()">閉じる ⌄</button></div><div id="panel"></div></aside></main>
@@ -910,7 +935,7 @@ function panel() {
     html=riskHTML();
     $("ptitle").textContent="大雪の見通し ｜ 今後24時間";
     const a=outlook.find(b=>b.key===currentZone);
-    $("mini").innerHTML=a?'<span class="grow">'+regions[a.key].slice(0,2).join(' ')+'<br><small>警報級の可能性　'+a.level+'　'+reportLabel(a.issued)+'</small></span>一覧 ⌃':'<span class="grow">雪の警報級の可能性<br><small>'+outlookState+'</small></span>一覧 ⌃';
+    $("mini").innerHTML=a?'<span class="grow">'+regions[a.key].slice(0,2).join(' ')+'<br><small>警報級の大雪：'+riskLabel[a.level]+'　'+reportLabel(a.issued)+'</small></span>一覧 ⌃':'<span class="grow">大雪警報級の可能性<br><small>'+outlookState+'</small></span>一覧 ⌃';
   }
   if (!tab) html = detail(i);
   if (tab == 1 || tab == 2) {
@@ -1002,7 +1027,7 @@ function draw() {
     small = mob(),
     left = small ? 0 : 359,
     bottom = small && tab===0 && fav.length ? 186 : tab===5 ? (small ? ($("side").offsetHeight+12) : 24) : small ? (savedMap() && $("side").classList.contains("open") ? $("side").offsetHeight + 14 : 152) : 117,
-    topY = small?109:142, usable = Math.max(95, H - bottom - topY),
+    topY = small?129:162, usable = Math.max(95, H - bottom - topY),
     ang = three ? rot : 0,
     co = Math.cos(ang),
     si = Math.sin(ang),
@@ -1426,6 +1451,7 @@ function findSite() {
 }
 // Add the newest release first. Application versions are separate from observation timestamps.
 const releases=[
+  ["1.5.1","2026/12/27","大雪警報級の可能性と地域数を分けて表示。区分の意味と対象時間帯を見やすくしました。"],
   ["1.5.0","2026/12/26","バージョン番号と改版履歴を追加。"],
   ["1.4.0","2026/12/26","全国の3D地図から起動。お気に入りを地図上とカードに表示。","d1412c7"],
   ["1.3.0","2026/12/26","過去24時間の降雪最多と今後24時間の大雪の見通しを追加。「分析」にスキー場一覧が残る不具合を修正。","4b719ba"],
@@ -1460,6 +1486,7 @@ const regions={"011000":["北海道","宗谷地方",[[[141.9412,45.5215],[141.97
 const outlookURL="https://www.jma.go.jp/bosai/probability/data/probability/r8/map.json";
 const sourceURL="https://www.jma.go.jp/bosai/probability/";
 let outlook=[], outlookState="取得中",riskFilter="",currentZone="",riskPaths=[],busyRisk=false;
+const riskLabel={高:"可能性が高い",中:"可能性あり"};
 const riskColor={高:"#ff6c86",中:"#ffbd54"};
 const jtime=t=>new Date(t+32400000).toISOString().slice(5,16).replace("-","/").replace("T"," ");
 const reportLabel=t=>jtime(t)+"発表";
@@ -1522,7 +1549,7 @@ async function fetchRisk(){
 }
 function counts(){
  const h=outlook.filter(a=>a.level==="高").length;
- return "高 "+h+"　中 "+(outlook.length-h);
+ return ["高","中"].map(k=>'<span class="riskCount" style="color:'+riskColor[k]+'"><span>● '+riskLabel[k]+'</span><strong>'+(k==="高"?h:outlook.length-h)+'地域</strong></span>').join("");
 }
 function quickStats(){
  const list=rank(3,end),first=list[0],v=first?val(first,3,end):null;
@@ -1531,7 +1558,7 @@ function quickStats(){
  $("past").classList.toggle("chosen",tab===1&&m===3);
  $("future").classList.toggle("chosen",tab===5);
  const bad=/失敗|一部/.test(outlookState);
- $("future").innerHTML='<small>今後24h 大雪の見通し</small><b>'+((outlookState==="取得中"||outlookState==="取得失敗")?outlookState:(bad?"※ ":"")+counts())+'</b>';
+ $("future").innerHTML='<small>今後24時間の大雪警報級の可能性</small>'+((outlookState==="取得中"||outlookState==="取得失敗")?'<b>'+outlookState+'</b>':(bad?'<small class="riskNote">'+(outlookState.includes("保存分")?"保存分を表示":"一部未取得")+'</small>':"")+counts());
  $("future").classList.toggle("hot",outlook.some(a=>a.level==="高"));
 }
 function snowfall(){
@@ -1550,14 +1577,15 @@ function riskList(){
 }
 function riskHTML(){
  const list=riskList(),now=Date.now(),bad=/失敗|一部/.test(outlookState);
- const header='<div class="eyebrow">気象庁 ｜ 早期注意情報</div><h2>雪の警報級の可能性</h2><p class="hint">'+jtime(now)+' 〜 '+jtime(now+86400000)+'（日本時間）<br><span style="color:'+(bad?'#ffbf68':'#9cb2c8')+'">'+outlookState+'</span></p>';
- const help='<p class="hint">警報の発表状況とは異なります。今後24時間に重なる予報枠を元の時間帯で表示。地域数と地図は各地域の最大ランク。色のない地域も安全を保証しません。</p><a target="_blank" rel="noopener" href="'+sourceURL+'">気象庁の早期注意情報 ↗</a>';
- const summary='<div class="actions">'+["","高","中"].map(l=>'<button class="'+(riskFilter===l?'on':'')+'" onclick="riskFilter=this.dataset.level;currentZone=\'\';resetRisk()" data-level="'+l+'">'+(l||'すべて')+'</button>').join("")+'<span class="hint">'+list.length+'地域</span></div>';
+ const header='<div class="eyebrow">気象庁 ｜ 早期注意情報</div><h2>大雪警報級の可能性</h2><p class="hint">'+jtime(now)+' 〜 '+jtime(now+86400000)+'（日本時間）<br><span style="color:'+(bad?'#ffbf68':'#9cb2c8')+'">'+outlookState+'</span></p>';
+ const meaning='<div class="riskMeaning"><div><b style="color:#ff8398">● 可能性が高い（高）</b>　警報級の大雪が予想されます。すでに警報が出ている場合もあります。</div><div><b style="color:#ffca69">● 可能性あり（中）</b>　可能性は高くありませんが、警報級の大雪になるおそれがあります。</div></div><p class="hint">地域数は、今後24時間に「高」が一度でもあれば「高」に、「中」だけなら「中」に数えます。</p>';
+ const help='<p class="hint">現在の警報発表状況や予想降雪量を示すものではありません。今後24時間に重なる気象庁の予報時間帯をそのまま表示しています。色のない地域も安全を保証しません。</p><a target="_blank" rel="noopener" href="'+sourceURL+'">気象庁の早期注意情報 ↗</a>';
+ const summary='<div class="actions">'+["","高","中"].map(l=>'<button class="'+(riskFilter===l?'on':'')+'" onclick="riskFilter=this.dataset.level;currentZone=\'\';resetRisk()" data-level="'+l+'">'+(riskLabel[l]||'すべて')+'</button>').join("")+'</div><h3>対象地域と時間帯（'+list.length+'地域）</h3>';
  const rows=list.map(a=>{
    const [pref,name]=regions[a.key];
-   return '<button class="riskRow" onclick="focusZone(\''+a.key+'\')"><b>'+pref+' '+name+'</b><small>'+reportLabel(a.issued)+'</small>'+a.slots.map(s=>'<span style="color:'+riskColor[s.level]+'"><strong>'+s.level+'</strong> '+jtime(s.start)+' 〜 '+jtime(s.finish)+'</span>').join("")+'</button>'
+   return '<button class="riskRow" onclick="focusZone(\''+a.key+'\')"><b>'+pref+' '+name+'</b><small>'+reportLabel(a.issued)+'</small>'+a.slots.map(s=>'<span style="color:'+riskColor[s.level]+'"><strong>'+riskLabel[s.level]+'</strong> '+jtime(s.start)+' 〜 '+(jtime(s.start).slice(0,5)===jtime(s.finish).slice(0,5)?jtime(s.finish).slice(6):jtime(s.finish))+'</span>').join("")+'</button>'
  }).join("");
- return header+(["取得中","取得失敗"].includes(outlookState)?'<p>予報を'+outlookState+'。気象庁の発表をご確認ください。</p>':summary+(rows||'<p>取得できた範囲に該当地域はありません。</p>'))+help;
+ return header+meaning+(["取得中","取得失敗"].includes(outlookState)?'<p>予報を'+outlookState+'。気象庁の発表をご確認ください。</p>':summary+(rows||'<p>取得できた範囲に該当地域はありません。</p>'))+help;
 }
 function resetRisk(){
   cam=areas["全国"].slice();$("area").value="全国";z=1;
