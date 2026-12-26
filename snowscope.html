@@ -578,13 +578,39 @@ body.forecast h3{font-size:13px}
  #past{padding:4px}
  .riskCount,.riskCount strong{font-size:11px}
 }
+#snowModes{display:flex;gap:4px;align-items:center;margin-bottom:7px}
+#snowModes button,.rankModes button{flex:1;padding:7px 2px;font-size:12px;white-space:nowrap}
+#snowModes .on,.rankModes .on{background:#73e5d8;color:#071e31;font-weight:700}
+#snowMsg{display:block;font-size:11px;text-align:center;margin-top:4px;color:#ffce87}
+.snowBox{margin:10px 0 15px;border:1px solid #315169;padding:12px;background:linear-gradient(140deg,#12354a,#091a2e);border-radius:15px;font-size:13px;line-height:1.55}
+.nowLine{border-bottom:1px solid #315169;margin-bottom:10px;padding-bottom:9px;color:#abe5f5}
+.snowPair{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.snowPair button{padding:8px 0;background:#071e32}
+.snowPair b,.fcFav{display:block;color:var(--ice);font-size:14px}
+.snowBox strong,.snowBox em{color:#ffcb7f;font-style:normal}
+.snowBox p{line-height:1.55;font-size:11px;color:#aac2d6}
+.snowBox span{color:var(--ice)}
+.snowHours{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 10px;font-size:12px;margin:12px 0}
+.snowHours>*:nth-child(3n){text-align:right}
+.snowHours div{background:#0b2135;border-radius:4px;color:#8faabc;font-size:10px;text-align:center}
+.snowHours i{display:block;height:7px;border-radius:5px}
+.snowBox text{font-size:10px;fill:#bcdaec}
+.snowBox .actions{margin:5px 0 0}
+.snowBox .actions button{padding:7px 6px;font-size:12px}
+.fcFav{font-size:12px}
+#favCards button{padding:5px 8px}
+#favCards strong{font-size:15px}
+body.pred .num,body.pred .mini strong{font-size:13px}
+body.pred .row{gap:6px}
+@media(max-width:930px){main:has(aside.withFav:not(.open)) .time{bottom:125px}#snowModes button{font-size:11px}.time{padding:7px 9px}.snowBox small{font-size:11px}}
+@media(max-width:360px){.snowBox{padding:8px}.snowPair b{font-size:12px}.snowHours small{font-size:10px}#snowModes button{font-size:10px}}
 </style></head><body>
 <header><b class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#68efdf" stroke-width="2.2" stroke-linejoin="round"><path d="M2 25 14 5 26 25Z M17 11 21 7 31 25H25 M8 16l5 2 3-4 5 3"/></svg>SnowScope<i>JAPAN</i></b><div class="grow"></div><nav id="nav"></nav><div class="grow desk"></div><button id="syncNow" type="button" aria-label="最新の観測値に更新" title="最新の観測値に更新"><span><span id="stamp"></span><small id="state" role="status">保存値</small></span><b>↻</b></button><button onclick="findSite()" aria-label="検索" id="find"></button><button id="about" onclick="info()" aria-label="バージョン情報と改版履歴">ⓘ<small id="version"></small></button></header>
 <main><canvas id="map" aria-label="全国積雪地図"></canvas>
 <div class="quick"><button id="past" onclick="snowfall()"></button><button id="future" onclick="forecast()"></button></div>
 <div class="tools"><span id="riskKey"><b style="color:#ff6c86">● 可能性が高い</b>　<b style="color:#ffbd54">● 可能性あり</b></span><select id="metric" aria-label="表示する数値"></select><select id="area" aria-label="表示地域"></select><button id="tilt" onclick="toggle3()">3D</button><button id="skiToggle" onclick="switchSki()">ゲレンデ</button></div>
 <div class="rail"><button onclick="zoom(1.4)" aria-label="拡大">＋</button><button onclick="zoom(1/1.4)" aria-label="縮小">−</button><button onclick="reset()" aria-label="全国へ">⌂</button><button id="rotate" hidden onclick="rot+=.45;draw()" aria-label="回転">↻</button></div>
-<div class="time float"><div class="scale" id="scale"></div><div class="flex"><button id="play" onclick="play()" aria-label="時間再生">▶</button><b id="clock" style="white-space:nowrap;font-size:12px"></b><input type="range" min="0" id="slider" aria-label="観測時刻"><button onclick="when(times.length-1)" style="white-space:nowrap;font-size:12px">最終</button></div></div>
+<div class="time float"><div id="snowModes"><button data-k="0" onclick="snowMap(0)">観測積雪</button><button data-k="7" onclick="snowMap(7)">3h降雪予想</button><button data-k="8" onclick="snowMap(8)">6h降雪予想</button><button data-k="9" onclick="snowMap(9)">6h後積雪</button></div><div class="scale" id="scale"></div><div class="flex"><button id="play" onclick="play()" aria-label="時間再生">▶</button><b id="clock" style="white-space:nowrap;font-size:12px"></b><input type="range" min="0" id="slider" aria-label="積雪深の観測・予想時刻"><button onclick="snowMap(0)" style="white-space:nowrap;font-size:12px">現在</button></div><small id="snowMsg"></small></div>
 <aside id="side"><div id="savedStrip" hidden></div><button class="mini" id="mini" onclick="expand()"></button><div id="panhead" class="line"><small id="ptitle"></small><button class="link" onclick="collapse()">閉じる ⌄</button></div><div id="panel"></div></aside></main>
 <dialog id="dialog"><button class="close link" onclick="dialog.close()">閉じる ×</button><div id="modal"></div></dialog>
 <script>
@@ -616,7 +642,7 @@ const tabs = ["地図", "順位", "スキー場", "分析", "お気に入り"],
     "24h 降雪",
     "気温",
     "24h 増減",
-    "平年比",
+    "平年比","予想降雪 3h","予想降雪 6h","予想積雪深",
   ],
   colors = [
     "#6d849e",
@@ -648,7 +674,6 @@ let end = times.length - 1, index = end,
   three = true,
   rot = 0,
   fav = [],
-  timer,
   filter = "",
   official = false,
   cam = areas["全国"].slice(),
@@ -685,6 +710,7 @@ const ref = (i) => near[i] || i,
     );
 let prev = times.map((t) => times.findIndex((s) => ms(t) - ms(s) == 86400000));
 function val(i, k = m, j = index) {
+  if(k>=7)return atSnow(i,layer(k),k===7?3:k===8?6:lead);
   i = ref(i);
   let a = hist[times[j]]?.[i] || [];
   if (k < 5) return a[k] ?? null;
@@ -699,8 +725,9 @@ function val(i, k = m, j = index) {
 }
 const unit = (k) => (k == 4 ? "℃" : k == 6 ? "%" : "cm"),
   num = (v, k = m) => (v == null ? "—" : (k == 5 && v > 0 ? "+" : "") + v),
-  show = (i, k = m) => num(val(i, k), k) + (val(i, k) == null ? "" : unit(k));
+  show = (i, k = m) => k>=7?amount(i,k):num(val(i, k), k) + (val(i, k) == null ? "" : unit(k));
 function levels() {
+  if(m>=7)return bounds[layer(m)];
   return [
     [0, 1, 10, 30, 50, 100, 150, 250],
     [0, 1, 2, 3, 5, 7, 10, 15],
@@ -714,7 +741,7 @@ function levels() {
 function color(v) {
   if (v == null) return "#748194";
   let j = levels().findLastIndex((x) => x <= v);
-  return colors[Math.max(0, j)];
+  return m>=7&&j===0?"#50667b":colors[Math.max(0,Math.min(7,m>=7?j-1:j))];
 }
 function rank(k = m, j = index) {
   return ids
@@ -739,15 +766,16 @@ function row(i, r = "", search = false) {
     p[0] +
     "<br><small>" +
     p[1] +
-    (isS(i) ? " · 周辺 " + site(ref(i))[0] : "") +
+    (isS(i)&&m<7 ? " · 周辺 " + site(ref(i))[0] : "") +
     "</small>" +
-    (isS(i) && p[5]
+    (m<7 && isS(i) && p[5]
       ? '<br><small style="color:var(--ice)">公式 ' +
         p[5].split("・")[0] +
         "cm（26年12月" +
         p[6].split("/")[0] +
         "）</small>"
       : "") +
+    (tab===4?'<small class="fcFav">積雪 '+showObs(i)+' ・ 6h降雪 '+amount(i)+'</small>':'')+
     '</span><b class="num">' +
     show(i) +
     "</b></button>"
@@ -817,7 +845,7 @@ function detail(i) {
     a = ref(i),
     q = site(a),
     r = rank(),
-    v = val(a),
+    v = val(i),
     n = r.findIndex((b) => val(b) == v) + 1;
   let html =
     '<div class="line"><span class="eyebrow">' +
@@ -828,7 +856,7 @@ function detail(i) {
     (fav.includes(i) ? "★" : "☆") +
     "</button></div><h2>" +
     p[0] +
-    "</h2>";
+    "</h2>"+snowCard(i);
   if (isS(i))
     html +=
       "<p>" +
@@ -848,7 +876,8 @@ function detail(i) {
       '</h3><p class="hint">約' +
       dist(p, q).toFixed(1) +
       " km離れた地点の値です。ゲレンデの積雪とは異なります。</p>";
-  html +=
+  if(m>=7&&!isS(i))html+='<div class="line"><b>'+metrics[m]+'</b><b>'+show(i)+'</b></div><small>'+outlookTime()+'</small>';
+  else if(m<7)html +=
     '<div class="line"><div><span class="value">' +
     num(v) +
     '</span><b class="unit">' +
@@ -884,7 +913,7 @@ function detail(i) {
       '<div class="sep"></div><div class="line"><h3>全国上位 · ' +
       metrics[m] +
       '</h3><button class="link" onclick="go(1)">一覧 →</button></div>' +
-      topList(r.slice(0, 3));
+      topList(r.filter(b=>m<7||val(b)>0).slice(0, 3));
   return html;
 }
 function savedMap() { return tab === 4 && fav.length > 0; }
@@ -906,8 +935,8 @@ function showSavedStrip(){
   strip.hidden=!showStrip;
   if(!showStrip)return;
   const pos=$("favCards")?.scrollLeft||0;
-  strip.innerHTML='<div class="line"><span>★ お気に入り　'+fav.length+'件</span><button class="link" onclick="go(4)">一覧へ →</button></div><div id="favCards">'+fav.map(i=>
-    '<button onclick="pick(\''+i+'\')" style="flex-basis:' + Math.max(143,Math.min(256,site(i)[0].length*13+25)) + 'px" title="'+site(i)[0]+'"><b>'+site(i)[0]+'</b><small>'+(isS(i)?'周辺 '+site(ref(i))[0]:'積雪')+'</small> <strong>'+show(i,0)+'</strong></button>'
+  strip.innerHTML='<div class="line"><span>★ お気に入り　'+fav.length+'件　'+period().replaceAll(':00','')+(fresh()?'時予報':'')+'</span><button class="link" onclick="go(4)">一覧へ →</button></div><div id="favCards">'+fav.map(i=>
+    '<button onclick="pick(\''+i+'\')" style="flex-basis:' + Math.max(161,Math.min(256,site(i)[0].length*13+25)) + 'px" title="'+site(i)[0]+'"><b>'+site(i)[0]+'</b><small>'+(isS(i)?'周辺 '+site(ref(i))[0]:'積雪')+'</small> <strong>'+showObs(i)+'</strong><span class="fcFav">6h降雪 '+amount(i)+'</span></button>'
   ).join("")+'</div>';
   $("favCards").scrollLeft=pos;
 }
@@ -930,6 +959,8 @@ function panel() {
     show(i) +
     "</strong> ⌃";
   $("ptitle").textContent = tabs[tab] + (savedMap() ? " " + fav.length + "件" : "") + "　" + fmt(times[index]);
+  if(m>=7)$("ptitle").textContent=metrics[m]+'　'+outlookTime();
+  if(m===0&&index===end&&tab===0)$("mini").innerHTML='<span class="grow">'+p[0]+'<br><small>積雪 '+showObs(i)+'</small></span><span style="text-align:right"><small>6h降雪予想 '+period().replaceAll(':00','')+'</small><br><b style="color:var(--ice)">'+(fresh()?amount(i):snowState)+'</b> ⌃</span>';
   if(savedMap()) $("mini").innerHTML = '<span class="grow">★ お気に入り '+fav.length+'件<br><small>'+p[0]+'</small></span><strong>'+show(i)+'</strong> ⌃';
   if (tab===5) {
     html=riskHTML();
@@ -944,15 +975,16 @@ function panel() {
         (!filter || site(b)[1] == filter) &&
         (!official || tab != 2 || site(b)[5]),
     );
-    html =
+    if(m>=7)list=list.filter(b=>val(b)>0).sort((a,b)=>val(b)-val(a));
+    html = '<div class="actions rankModes">'+[0,7,8].map(k=>'<button class="'+(m===k?'on':'')+'" onclick="snowRank('+k+')">'+['積雪深','3h降雪予想','6h降雪予想'][k===0?0:k-6]+'</button>').join('')+'</div>'+
       '<div class="eyebrow">' +
       (tab == 1 ? "RANKING" : "SKI AREAS") +
       "　/　" +
       list.length +
       "</div><h2>" +
-      (tab == 1 ? metrics[m] + "ランキング" : "全国のスキー場") +
+      (m>=7?(tab===2?"ゲレンデ ":"")+metrics[m]+" 順位":tab == 1 ? metrics[m] + "ランキング" : "全国のスキー場") +
       '</h2><p class="hint">' +
-      (tab == 1
+      (m>=7?outlookTime()+"　気象庁の約5km格子。着色がある地点のみ、同じ範囲は同順位。"+(fresh()&&!ls.every(i=>i in (cycle.values[layer(m)+lead]||{}))?" 取得中…":fresh()&&ls.some(i=>val(i)==null)?" 未取得・対象外の地点あり":""):tab == 1
         ? fmt(times[index]) + "　有効値のみ・同値は同順位"
         : "右端は周辺観測点の" +
           metrics[m] +
@@ -976,7 +1008,7 @@ function panel() {
         : "") +
       "</div>" +
       (tab===1 && m===3 && list.length ? '<div class="lead">'+(val(list[0])>0?'最多　'+list.filter(b=>val(b)===val(list[0])).map(b=>site(b)[1]+' '+site(b)[0]).join('・'):'最大')+'　<b>'+show(list[0])+'</b></div><small>直近24時間に降った雪の量です。積雪深の差とは異なります。</small>':'')+
-      (tab == 2 ? list.map((b) => row(b)).join("") : topList(list)) +
+      (tab == 2 && m<7 ? list.map((b) => row(b)).join("") : topList(list)) +
       (list.length ? "" : "該当データなし");
   }
   if (tab == 3) {
@@ -1007,7 +1039,7 @@ function panel() {
   }
   if (tab == 4)
     html =
-      '<div class="eyebrow">SAVED</div><h2>お気に入り</h2><p class="hint">地点の☆で保存。スキー場は周辺観測値を表示。</p>' +
+      '<div class="eyebrow">SAVED</div><h2>お気に入り</h2><p class="hint">観測 ' + fmt(times[end]) + '　降雪予想 ' + period() + '（約5km）。スキー場の観測は周辺地点。</p>' +
       fav.map((b) => row(b)).join("") +
       '<button class="link" onclick="findSite()">＋ 地点を探す</button>';
   $("panel").innerHTML = html;
@@ -1026,7 +1058,7 @@ function draw() {
   const c = ctx,
     small = mob(),
     left = small ? 0 : 359,
-    bottom = small && tab===0 && fav.length ? 186 : tab===5 ? (small ? ($("side").offsetHeight+12) : 24) : small ? (savedMap() && $("side").classList.contains("open") ? $("side").offsetHeight + 14 : 152) : 117,
+    bottom = small && tab===0 && fav.length ? 251 : tab===5 ? (small ? ($("side").offsetHeight+12) : 24) : small ? (savedMap() && $("side").classList.contains("open") ? $("side").offsetHeight + 14 : 203) : 174,
     topY = small?129:162, usable = Math.max(95, H - bottom - topY),
     ang = three ? rot : 0,
     co = Math.cos(ang),
@@ -1083,7 +1115,7 @@ function draw() {
           three && v != null
             ? Math.min(
                 reserve,
-                Math.abs(v) * [0.96, 9, 4, 2, 3, 2, 0.45][m] * reserve / 120,
+                Math.abs(v) * [0.96, 9, 4, 2, 3, 2, 0.45,4,3,0.6][m] * reserve / 120,
               )
             : 0;
       return { i, x, y, v, h };
@@ -1136,7 +1168,7 @@ function draw() {
       (b.v ?? -100) - (a.v ?? -100),
   );
   for (let { x, y, i, v, h } of pts) {
-    if ((v == null || (v == 0 && m == 0)) && i != selected && !fav.includes(i) && !savedMap()) continue;
+    if ((v == null || (v == 0 && (m == 0||m>=7))) && i != selected && !fav.includes(i) && !savedMap()) continue;
     let txt = (fav.includes(i)?"★ ":"")+site(i)[0] + "  " + (isS(i) ? "周辺 " : "") + show(i),
       w = c.measureText(txt).width + 18,
       l = x - w / 2,
@@ -1176,11 +1208,12 @@ function draw() {
 }
 function update() {
   document.body.classList.toggle("forecast",tab===5);
+  document.body.classList.toggle("pred",m>=7);
   quickStats();
   $("stamp").innerHTML =
     "<small>観測 </small>" + times[end].slice(0, 4) + "/" + fmt(times[end]);
   $("clock").textContent = fmt(times[index]);
-  $("slider").value = index;
+  snowControls();
   $("nav").innerHTML = tabs
     .map(
       (s, k) =>
@@ -1199,10 +1232,10 @@ function update() {
       .map(
         (v, k) =>
           '<span style="border-color:' +
-          colors[k] +
+          (m>=7?color(v):colors[k]) +
           '">' +
           (!k && [4, 5].includes(m) ? "未満" : v) +
-          (k == 7 ? "+" : "") +
+          (k == levels().length-1 ? "+" : "") +
           "</span>",
       )
       .join("") +
@@ -1218,7 +1251,7 @@ function update() {
   draw();
 }
 function expand() {
-  $("side").classList.add("open");
+  $("side").classList.add("open");prepareSnow();
   $("side").scrollTop = 0;
   if(savedMap()||tab===5) draw();
 }
@@ -1243,7 +1276,7 @@ function go(k) {
     cam=areas["全国"].slice();$("area").value="全国";rot=0;z=1;
     if(leavingSaved || document.body.classList.contains("forecast")) three=true;
   }
-  if(k===3)m=0;
+  if(k===3||k===4||k===5){m=0;index=end}
   if (k == 2) {
     skiOn = true;
     if (!isS(selected))
@@ -1307,29 +1340,40 @@ function toggle3() {
   update();
 }
 function stop() {
-  clearInterval(timer);
-  timer = null;
+  playing=0;
   $("play").textContent = "▶";
 }
 function when(j) {
-  stop();
-  index = j;
-  if ((m == 6 && index != end) || (m == 5 && prev[j] < 0)) m = 0;
-  update();
+ stop();
+ if(j>end&&fresh()){m=9;lead=j-end;index=end}
+ else{index=Math.min(j,end);if(m>=7||(m===6&&index!==end)||(m===5&&prev[index]<0))m=0}
+ update();
 }
-function play() {
-  if (end < 1) return;
-  if (timer) return stop();
-  if (m >= 5) m = 0;
-  collapse();
-  if (index == end) index = 0;
-  update();
-  $("play").textContent = "Ⅱ";
-  timer = setInterval(() => {
-    index++;
-    update();
-    if (index >= end) stop();
-  }, 560);
+async function play(){
+ if(playing){stop();update();return}
+ const token=playing=Date.now();
+ collapse();
+ const fc=fresh()?cycle:null;
+ const past=times.filter(t=>ms(times[end])-ms(t)<=6*HOUR);
+ const next=fc?[1,2,3,4,5,6].filter(h=>fc.start+h*HOUR>ms(times[end])):[];
+ const ahead=next.map(h=>needSnow(allSnow,'snowd',h));
+ $("play").textContent="Ⅱ";
+ for(const t of past){
+  if(playing!==token)return;
+  index=times.indexOf(t);if(index<0){index=end;continue}
+  m=0;update();
+  await new Promise(resolve=>setTimeout(resolve,850));
+ }
+ for(const [j,h] of next.entries()){
+  if(playing!==token)return;
+  $("play").textContent="…";
+  await ahead[j];
+  if(playing!==token)return;
+  $("play").textContent="Ⅱ";
+  index=end;m=9;lead=h;update();
+  await new Promise(resolve=>setTimeout(resolve,950));
+ }
+ if(playing===token){stop();update()}
 }
 $("slider").max = end;
 $("slider").oninput = (e) => when(+e.target.value);
@@ -1338,7 +1382,7 @@ $("metric").innerHTML = metrics
   .join("");
 $("metric").onchange = (e) => {
   stop();
-  m = +e.target.value;
+  m = +e.target.value;lead=m===7?3:6;
   if (m >= 5) index = end;
   update();
 };
@@ -1451,6 +1495,7 @@ function findSite() {
 }
 // Add the newest release first. Application versions are separate from observation timestamps.
 const releases=[
+  ["2.0.0","2026/12/27","3・6時間の降雪予想、降雪の勢い、時間ごとの積雪予想と地図再生を追加。観測地点・スキー場の予想順位とお気に入りにも対応。"],
   ["1.5.1","2026/12/27","大雪警報級の可能性と地域数を分けて表示。区分の意味と対象時間帯を見やすくしました。"],
   ["1.5.0","2026/12/26","バージョン番号と改版履歴を追加。"],
   ["1.4.0","2026/12/26","全国の3D地図から起動。お気に入りを地図上とカードに表示。","d1412c7"],
@@ -1477,7 +1522,7 @@ function info() {
     fmt(times[end]) +
     "（日本時間）</p><p>気象庁の観測点 " +
     ids.length +
-    ' 地点。丸は観測値、三角はスキー場の概略位置で、色と数値は最寄りの収録観測点です。中抜きや — は欠測・未取得。施設発表の積雪は詳細に固定記録として掲載しています。</p><p>指で移動、ピンチで拡大。3Dは棒の長さで値の大きさ（負数は絶対値）を表し、↻で回転。平年比は最終時刻のみ。24h増減には前日の同時刻が必要です。時間再生は収録時刻順です。</p><p>気象庁の毎正時の観測を起動時と表示中1時間ごとに確認。右上の↻で再取得。表示日時は観測時刻です。失敗時は保存値を表示。通信が空いた期間は履歴が抜ける場合があります。スキー場の公式記録は自動更新対象外です。滑走可否や防災判断には最新の公式情報をご確認ください。</p><a href="https://www.data.jma.go.jp/stats/data/mdrr/" target="_blank">気象庁「最新の気象データ」</a> <a href="https://www.jma.go.jp/bosai/amedas/" target="_blank">アメダス</a> <a href="https://www.jma.go.jp/bosai/snow/" target="_blank">今後の雪 ↗</a><p class="hint">気象庁の早期注意情報・一次細分区域の地図・観測資料を加工。地図は地球地図日本（国土地理院）を dataofjapan/land 経由で取得し簡略化。位置や境界は概略。施設値の出典は各施設サイト。</p></details>';
+    ' 地点。丸は観測点、三角はスキー場の概略位置です。施設の観測値は最寄りの収録観測点、予報は施設周辺の約5km格子を表示します。中抜きや — は欠測・未取得。施設発表の積雪は詳細に固定記録として掲載しています。</p><p>指で移動、ピンチで拡大。3Dは棒の長さで値の大きさ（負数は絶対値）を表し、↻で回転。平年比は最終時刻のみ。24h増減には前日の同時刻が必要です。積雪深の再生は直近6時間の観測から予報の最終時刻まで。予想は気象庁「今後の雪」の色区分を加工し、棒の高さは区分の下限です。着色なしは雪が少ないか予報対象外で、0cmとは限りません。3・6時間の降雪量は表示の基準時からの合計です。時間別の強さとピークは1時間降雪量の色区分で比較。観測の勢いは直近1時間の降雪量とその前2時間の平均を比べ、差が3cm以上なら急増、1cm以上なら強まり、−1cm以下なら弱まりとするアプリ独自の目安です。</p><p>気象庁の毎正時の観測を起動時と表示中1時間ごとに確認。右上の↻で再取得。表示日時は観測時刻です。失敗時は保存値を表示。通信が空いた期間は履歴が抜ける場合があります。スキー場の公式記録は自動更新対象外です。滑走可否や防災判断には最新の公式情報をご確認ください。</p><a href="https://www.data.jma.go.jp/stats/data/mdrr/" target="_blank">気象庁「最新の気象データ」</a> <a href="https://www.jma.go.jp/bosai/amedas/" target="_blank">アメダス</a> <a href="https://www.jma.go.jp/bosai/snow/" target="_blank">今後の雪 ↗</a><p class="hint">気象庁の早期注意情報・一次細分区域の地図・観測資料を加工。地図は地球地図日本（国土地理院）を dataofjapan/land 経由で取得し簡略化。位置や境界は概略。施設値の出典は各施設サイト。</p></details>';
   $("dialog").showModal();
   $("dialog").scrollTop=0;
 }
@@ -1613,13 +1658,192 @@ function paintRisk(c,proj){
  }
 }
 
+const HOUR=3600000;
+const hourKey=epoch=>new Date(epoch+9*HOUR).toISOString().slice(0,13).replace(/\D/g,'');
+// JMA snow tiles use UTC times, 5 km cells and discrete colour classes.
+const rootSnow='https://www.jma.go.jp/bosai/jmatile/data/snow/';
+const bounds={snowf03h:[0,1,3,5,10,15,20,25,30],snowf06h:[0,1,5,10,15,20,25,30,40],snowd:[0,1,5,20,50,100,150,200]};
+const pixels=['242,242,255','160,210,255','33,140,255','0,65,255','250,245,0','255,153,0','255,40,0','180,0,104'];
+const allSnow=ids.concat(skis), grids={}, blocks={};
+for(const i of allSnow){
+ const p=site(i),lon=(Math.floor(p[2]*16)+.5)/16,lat=(Math.floor(p[3]*20)+.5)/20;
+ const x=Math.floor((lon+180)/360*16384),y=Math.floor(8192*(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI));
+ const key=(x>>8)+'/'+(y>>8);
+ grids[i]={key,lon,lat,offset:4*((y%256)*256+x%256)};
+ (blocks[key]??=[]).push(i);
+}
+let cycle=null,snowState='予報取得中',lead=6,playing=0,loadingSnow=false,paintDelay,activeJobs=0;
+const jobs=[];
+function queueSnow(task){
+ return new Promise(resolve=>{jobs.push(async()=>{try{resolve(await task())}catch{resolve(null)}finally{activeJobs--;drainSnow()}});drainSnow()});
+}
+function drainSnow(){while(activeJobs<6&&jobs.length){activeJobs++;jobs.shift()()}}
+function fresh(){return cycle&&Date.now()-cycle.start<2*HOUR}
+const layer=k=>k===7?'snowf03h':k===8?'snowf06h':'snowd';
+function atSnow(i,type,h){
+ if(!fresh())return null;
+ return cycle.values[type+h]?.[i]??null;
+}
+function rangeText(n,type){
+ if(n==null)return '—';
+ if(!n)return '少量・対象外等';
+ const next=bounds[type].find(v=>v>n);
+ return next?n+'〜'+next+'cm未満':n+'cm以上';
+}
+function amount(i,k=8,h=k===7?3:k===8?6:lead){
+ return rangeText(atSnow(i,layer(k),h),layer(k));
+}
+function period(h=6){
+ return fresh()?jtime(cycle.start).slice(6)+'〜'+jtime(cycle.start+h*HOUR).slice(6):'';
+}
+function outlookTime(){
+ return fresh()?(m===9?jtime(cycle.start+lead*HOUR)+' 予想':jtime(cycle.start).slice(0,5)+' '+period(m===7?3:6)):snowState;
+}
+function repaintSnow(){
+ if(paintDelay)return;
+ paintDelay=setTimeout(()=>{
+  paintDelay=null;
+  if(tab===5||playing)return;
+  const side=$('side'),y=side.scrollTop;
+  if(tab!==3){update();side.scrollTop=y}
+ },180);
+}
+function loadBlock(fc,type,h,key){
+ const tag=type+h,id=tag+'/'+key;
+ if(fc.pending[id])return fc.pending[id];
+ const t=fc.frames[h-1],url=rootSnow+t.basetime+'/none/'+t.validtime+'/surf/'+type;
+ if(!t.elements.includes(type))return Promise.resolve(null);
+ const picture=queueSnow(async()=>{
+  if(fc!==cycle)return null;
+  const bmp=await createImageBitmap(await request(url+'/6/'+key+'.png','blob'));
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+  const c=canvas.getContext('2d');
+  if(bmp.width!==256||bmp.height!==256){bmp.close();return null}
+  c.drawImage(bmp,0,0);bmp.close();
+  return c.getImageData(0,0,256,256).data;
+ });
+ return fc.pending[id]=picture.then(d=>{
+  if(fc!==cycle)return;
+  const out=fc.values[tag]??={};
+  for(const i of blocks[key]){
+   const j=grids[i].offset;
+   let v=null;
+   if(d){
+    const rgb=d[j]+','+d[j+1]+','+d[j+2];
+    const ix=pixels.indexOf(rgb==='255,245,0'?'250,245,0':rgb==='240,240,248'?'242,242,255':rgb);
+    if(!d[j+3])v=0;
+    else if(ix>=0)v=type==='snowf01h'?ix+1:bounds[type][ix+(type==='snowd'?0:1)]??null;
+   }
+   out[i]=v;
+  }
+  if(!d)fc.failed=true;
+  repaintSnow();
+ });
+}
+function needSnow(list,type,h){
+ if(!fresh())return Promise.resolve();
+ return Promise.all([...new Set(list.map(i=>grids[i].key))].map(key=>loadBlock(cycle,type,h,key)));
+}
+function prepareSnow(){
+ if(!fresh()||tab===5)return;
+ if(m>=7)needSnow(allSnow,layer(m),m===7?3:m===8?6:lead);
+ needSnow([selected,...fav],'snowf06h',6);
+ if(tab===0&&(!mob()||$('side').classList.contains('open'))&&!playing){
+  needSnow([selected],'snowf03h',3);
+  for(let h=1;h<=6;h++){needSnow([selected],'snowf01h',h);needSnow([selected],'snowd',h)}
+ }
+}
+async function refreshSnow(manual){
+ if(loadingSnow)return;
+ loadingSnow=true;
+ try{
+  const entries=await request(rootSnow+'targetTimes.json','json');
+  const parseUTC=s=>Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8),+s.slice(8,10));
+  const frames=entries.filter(t=>t.validtime>t.basetime).sort((a,b)=>a.validtime.localeCompare(b.validtime));
+  const start=parseUTC(frames[0].basetime);
+  if(frames.length!==6||frames.some((t,j)=>parseUTC(t.validtime)!==start+(j+1)*HOUR||parseUTC(t.basetime)!==start)||Date.now()<start||Date.now()-start>=2*HOUR)throw Error();
+  if(cycle?.start!==start||manual||cycle.failed){
+   stop();cycle={start,frames,values:{},pending:{},failed:false};
+  }
+  snowState='予報取得中';
+ }catch{snowState='予報取得失敗';if(!fresh())cycle=null}
+ finally{loadingSnow=false;prepareSnow();repaintSnow()}
+}
+function nowAt(i,k,delta=0){return hist[hourKey(ms(times[end])+delta*HOUR)]?.[ref(i)]?.[k]??null}
+function trend(i){
+ const [a,b,c]=[0,-1,-2].map(d=>nowAt(i,1,d));
+ if(a==null||b==null||c==null)return '傾向データ不足';
+ const diff=a-(b+c)/2;
+ return a===0?'直近1時間の降雪なし':diff>=3?'急激に増加中':diff>=1?'強まっている':diff<=-1?'弱まっている':'降雪継続中';
+}
+function bandChart(i){
+ const t=cycle.start;
+ const actual=Array.from({length:13},(_,j)=>hist[hourKey(t+(j-12)*HOUR)]?.[ref(i)]?.[0]??null);
+ const lows=Array.from({length:6},(_,j)=>atSnow(i,'snowd',j+1));
+ const highs=lows.map(v=>v==null?null:bounds.snowd.find(b=>b>v)??v);
+ const vals=actual.concat(lows,highs).filter(v=>v!=null);
+ if(!vals.length)return '';
+ const max=Math.max(...vals)+2,min=Math.max(0,Math.min(...vals)-2);
+ const x=j=>32+14*j,y=v=>82-70*(v-min)/(max-min);
+ let svg='<svg class="chart" viewBox="0 0 300 106" role="img" aria-label="積雪深の観測と予想範囲"><rect x="200" y="7" width="91" height="79" rx="4" fill="#ffbe5912"/>';
+ for(let v of [max,min])svg+='<path d="M32 '+y(v)+'H289" stroke="#355066"/><text x="0" y="'+(y(v)+3)+'">'+v+'</text>';
+ for(let j of [0,6,12,18])svg+='<text text-anchor="middle" x="'+x(j)+'" y="101">'+jtime(t+(j-12)*HOUR).slice(6,8)+'時</text>';
+ actual.forEach((v,j)=>{
+  if(v==null)return;
+  if(j&&actual[j-1]!=null)svg+='<path stroke="#60eed3" stroke-width="2" d="M'+x(j-1)+' '+y(actual[j-1])+'L'+x(j)+' '+y(v)+'"/>';
+  svg+='<circle cx="'+x(j)+'" cy="'+y(v)+'" r="2" fill="#60eed3"/>';
+ });
+ lows.forEach((v,j)=>{
+  if(v==null||!v)return;
+  svg+='<rect x="'+(x(j+13)-6)+'" y="'+y(highs[j])+'" width="12" height="'+Math.max(2,y(v)-y(highs[j]))+'" fill="#ffbe5955"/>';
+  for(const line of [lows,highs])if(j&&lows[j-1])svg+='<path stroke="#ffc86a" stroke-width="1.7" stroke-dasharray="3 2" d="M'+x(j+12)+' '+y(line[j-1])+'L'+x(j+13)+' '+y(line[j])+'"/>';
+ });
+ return svg+'</svg><small>積雪深（cm）　<span>実線 観測</span>　<em>点線・帯 予想範囲</em></small>';
+}
+function snowCard(i){
+ const observed='<div class="nowLine">観測 '+fmt(times[end])+'　'+(isS(i)?site(ref(i))[0]+' ':'')+'積雪 '+showObs(i)+'<br>'+trend(i)+'　直近1h '+(nowAt(i,1)??'—')+' cm</div>';
+ if(!fresh())return '<section class="snowBox">'+observed+snowState+'</section>';
+ const hours=[1,2,3,4,5,6],intensity=hours.map(h=>atSnow(i,'snowf01h',h)),max=Math.max(...intensity);
+ const peaks=hours.filter(h=>intensity[h-1]===max);
+ const spans=[];
+ for(const h of peaks){
+  if(spans.length&&spans.at(-1)[1]===h-1)spans.at(-1)[1]=h;
+  else spans.push([h-1,h]);
+ }
+ const peak=intensity.includes(null)?'':!max?'強い時間帯を特定できません':peaks.length===6?'同じ強さが続く見込み':'予報内の降雪ピーク　'+spans.map(([a,b])=>jtime(cycle.start+a*HOUR).slice(6,8)+'〜'+jtime(cycle.start+b*HOUR).slice(6,8)+'時').join('・');
+ const ready=hours.every(h=>'snowd'+h in cycle.values&&i in cycle.values['snowd'+h]&&i in (cycle.values['snowf01h'+h]||{}));
+ return '<section class="snowBox">'+observed+'<div class="line"><b>予想降雪量</b><small>'+jtime(cycle.start)+' 基準</small></div><div class="snowPair">'+[3,6].map(h=>'<button onclick="snowMap('+(h===3?7:8)+')"><small>'+h+'時間　'+period(h).replaceAll(':00','')+'時</small><b>'+amount(i,h===3?7:8)+'</b></button>').join('')+'</div><strong>'+peak+'</strong>'+
+ '<div class="snowHours"><small>時刻</small><small>直前1hの強さ</small><small>予想積雪深</small>'+hours.map((h,j)=>'<b>'+jtime(cycle.start+h*HOUR).slice(6)+'</b><div aria-label="'+(intensity[j]??'欠測')+'">'+(intensity[j]==null?'—':!intensity[j]?'·':'<i style="width:'+intensity[j]*12.5+'%;background:'+colors[Math.min(7,intensity[j])]+'"></i>')+'</div><b>'+amount(i,9,h)+'</b>').join('')+'</div>'+
+ (ready?'':'<small>時間別データを取得中…</small>')+bandChart(i)+
+ '<p>気象庁「<a href="https://www.jma.go.jp/bosai/snow/" target="_blank" rel="noopener">今後の雪</a>」を加工。約5km四方の予報で、棒が長いほど強い降雪。「少量・対象外等」と「·」は予報図に色がなく、雪なし・少量・対象外の区別がつきません。— は読込中・未取得。'+(isS(i)?'山頂・山麓で差があります。':'')+'</p><div class="actions"><button onclick="go('+(isS(i)?2:1)+');snowRank(8)">6時間の降雪順位 →</button><button onclick="snowMap(9)">積雪予想地図</button></div></section>';
+}
+function showObs(i){const a=nowAt(i,0);return a==null?'—':a+'cm'}
+function snowMap(k){
+ stop();m=k;index=end;lead=k===7?3:6;
+ if(tab!==0){tab=0;if($('area').value==='お気に入り'){cam=areas['全国'].slice();z=1;$('area').value='全国'}}
+ collapse();update();
+}
+function snowRank(k){stop();m=k;lead=k===7?3:6;index=end;update()}
+function snowControls(){
+ prepareSnow();
+ const f=m>=7;
+ $('clock').textContent=f?(m===9?'予想 '+jtime(cycle?.start+lead*HOUR||Date.now()).slice(6):'予想 '+period(lead)):fmt(times[index]);
+ if(f&&!fresh())$('clock').textContent=snowState;
+ const sl=$('slider');
+ sl.min=0;
+ sl.max=(m===0||f)&&fresh()?end+6:end;
+ sl.value=f?end+lead:index;
+ sl.setAttribute('aria-valuetext',$('clock').textContent);
+ for(const b of document.querySelectorAll('#snowModes button'))b.classList.toggle('on',+b.dataset.k===m&&(m!==9||lead===6));
+ $('snowMsg').textContent=!fresh()?snowState:f?('予報 '+jtime(cycle.start)+' 基準　'+(allSnow.every(i=>i in (cycle.values[layer(m)+lead]||{}))?(allSnow.some(i=>val(i)==null)?'一部未取得':'約5km格子'):'読込中')):m===0?'積雪深　観測 → 予報 '+jtime(cycle.start+6*HOUR).slice(6,8)+'時まで':'観測値';
+}
+
 window.onresize = resize;
 resize();
 if(fav.length) selected=fav[0];
 update();
 // Japan Standard Time. Snow depths are reported on the hour.
-const HOUR = 3600000, cacheName = "snowScope.observations.v1";
-const hourKey = epoch => new Date(epoch+9*HOUR).toISOString().slice(0,13).replace(/\D/g,"");
+const cacheName="snowScope.observations.v1";
 const initialKey = times[end], fields = ["snow","snow1h","snow6h","snow24h","temp"];
 let running=false, lastCheck=0, normDay=initialKey.slice(0,8), retryTimer;
 function validFrame(frame) {
@@ -1657,14 +1881,14 @@ async function dailyNormals(day){
   return map;
 }
 function mergeFrames(frames,normal,latest=false){
-  const old=times[index],follow=latest || (index===end && !timer);
+  const old=times[index],follow=latest || (index===end && !playing);
   Object.assign(hist,frames);
   const keys=Object.keys(hist).sort(),last=keys.at(-1);
   for(const t of keys)if(ms(last)-ms(t)>24*HOUR)delete hist[t];
   times.splice(0,times.length,...Object.keys(hist).sort());
   end=times.length-1;
   prev=times.map(t=>times.indexOf(hourKey(ms(t)-24*HOUR)));
-  if(follow || !times.includes(old)){stop();index=end}
+  if(follow || !times.includes(old)){if(playing)stop();index=end}
   else index=times.indexOf(old);
   const day=last.slice(0,8);
   if(normal || day!==normDay){
@@ -1699,7 +1923,7 @@ function statusText(text,warn=false){
 }
 async function refresh(manual=false){
   if(running)return;
-  running=true;
+  running=true;refreshSnow(manual);
   fetchRisk();
   clearTimeout(retryTimer);
   lastCheck=Date.now();
@@ -1720,10 +1944,16 @@ async function refresh(manual=false){
       frames[t]=await loadHour(t);
     }
     const day=t.slice(0,8);
-    // Limit backfill to the day-on-day reference and two adjacent hours.
-    const need=[24,1,2].map(n=>hourKey(ms(t)-n*HOUR)).filter(k=>!hist[k]);
+    // Fetch the last 12 hours in small batches for the combined chart.
+    const need=[24,1,2,3,4,5,6,7,8,9,10,11,12,13].map(n=>hourKey(ms(t)-n*HOUR)).filter(k=>!hist[k]);
     const normals=day===normDay?null:dailyNormals(day).catch(()=>null);
+    const missing=need.splice(3);
     await Promise.all(need.map(async k=>{try{frames[k]=await loadHour(k)}catch{}}));
+    if(missing.length)(async()=>{
+      const historyFrames={};
+      while(missing.length)await Promise.all(missing.splice(0,3).map(async k=>{try{historyFrames[k]=await loadHour(k)}catch{}}));
+      if(Object.keys(historyFrames).length){while(playing)await new Promise(r=>setTimeout(r,800));mergeFrames(historyFrames,null);save()}
+    })();
     mergeFrames(frames,await normals,manual);
     const saved=save();
     retry=t!==target || Date.now()-ms(t)>100*60000;
@@ -1743,6 +1973,8 @@ restore();
 $("syncNow").onclick=()=>refresh(true);
 refresh();
 setInterval(()=>{if(!document.hidden)refresh()},HOUR);
+// The next forecast can be published after the observation refresh.
+setInterval(()=>{if(!document.hidden&&(!fresh()||Date.now()-cycle.start>80*60000))refreshSnow(false)},10*60000);
 function resume(){
   if(!document.hidden && Date.now()-lastCheck>60000)refresh();
 }
