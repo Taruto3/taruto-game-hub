@@ -35,6 +35,10 @@ header,nav,.row,footer,.tabs{display:flex;align-items:center;justify-content:spa
 .moonRow{display:block;text-align:left;width:100%;padding:10px 12px;margin:7px 0}.moonRow small{white-space:nowrap}
 #meaning{font-size:12px;color:#b9c8e0;margin:14px 0}#meaning summary{cursor:pointer;color:#cbc0ff}
 @media(max-width:760px){.moonBar{margin-top:4px}#extra #moonOpen{padding:8px;font-size:12px}.moonRow{padding:8px}.moonRow .row{gap:4px}.calNav select{padding:8px 3px}}
+</style><style>
+.triad #extra .orbRow{display:flex;gap:5px;margin:8px 0}.triad #extra .orbRow button{flex:1;margin:0;padding:9px 2px;white-space:nowrap;font-size:13px}.triad #extra .orbRow button:nth-child(2){flex:1.3}
+.triad #chart{height:97px}.triad .metrics{margin-bottom:12px;padding-bottom:12px}.triad #angleText{line-height:1.65;font-size:13px}.triad #angleText b{color:#d2c3ff}.triad .caption{letter-spacing:0}.triad .metrics>div:first-child .num{color:#d4c6ff}
+@media(max-width:760px){.triad #sky{height:min(90vw,38vh)}.triad .metrics{position:static;max-width:none;gap:24px;display:flex;padding:4px 0 6px;margin-bottom:4px}.triad .metrics .num{font-size:21px!important}.triad h1{display:none}.triad #chart{display:none}.triad aside{padding-top:3px}.triad #extra .orbRow button{font-size:12px;padding:8px 1px}.triad #extra .orbRow{margin:5px 0}.triad #angleText{font-size:12px}}
 </style><canvas id="stars"></canvas><main><header><strong><i></i>LUNA</strong><nav><button class="active">月を観測</button><button>軌道を見る</button><button>日食・月食</button><button>季節の実験</button></nav><button id="mode">◷　現在に戻る</button></header>
 <div id="scene"><div class="view"><canvas id="sky"></canvas><div class="caption" id="cap"></div></div><aside><div class="eyebrow" id="tag"></div><h1 id="title1"></h1><div class="metrics" id="met"></div><label>地球と月の距離</label><div class="row"><span id="distance"></span><span id="diff"></span></div><canvas id="chart"></canvas><div id="extra"></div></aside><section id="lab" hidden>
 <div class="row"><h2>地軸の傾き <output id="angleVal"></output></h2><select id="place" aria-label="観測地点"><option value="35.58">川崎（北緯35.6°）</option><option value="43.06">札幌（北緯43.1°）</option><option value="26.21">那覇（北緯26.2°）</option><option value="0">赤道（0°）</option><option value="-33.87">シドニー（南緯33.9°）</option><option value="69.65">トロムソ（北緯69.7°）</option><option value="-77.85">南極・マクマード（南緯77.9°）</option></select></div>
@@ -599,6 +603,73 @@ function renderRows(){
  by('calRows').innerHTML=fullYear(calendarYear).filter(p=>moonFilter<0||p.flags.includes(moonFilter)).map(p=>'<button class="moonRow" onclick="showMoon('+p.time+')"><span class="row"><b>'+p.date.slice(5,10).replace('-','/')+'　'+p.name+'</b><small>'+p.date.slice(11)+'</small></span><span class="row"><span class="tagSet">'+moonTags(p)+'</span><small>'+km(p.d)+' km</small></span></button>').join('')||'<p>この年は該当なし。「次の該当日」で観測日時から先を探せます。</p>'
 }
 
+let orbitalMode=0
+function orbitMode(i){pause();orbitalMode=i;draw()}
+function toPhase(p){
+ const z=A.SearchMoonPhase(p,new Date(t+60000),32)
+ if(z&&+z.date<=hi)jump(+z.date)
+ else jump(+A.SearchMoonPhase(p,new Date(t),-32).date)
+}
+function orbitDiagram(c,w,h,date,sun,moon,d,ph,lit){
+ const theta=A.Elongation('Moon',date).elongation
+ const expanded=orbitalMode===1,real=orbitalMode===2
+ const S=Math.min(w,h),cx=w*.5,cy=h*.5,L=sun.vec.Length(),a=expanded?Math.PI:-sun.elon*R
+ const sweep=expanded?(ph<=180?-1:1)*theta*R:((540-ph)%360-180)*R
+ const b=a+sweep,cs=Math.cos,sn=Math.sin
+ const earthRadius=real?.38*S:.288*S,earthD=earthRadius*L
+ const moonRadius=expanded?Math.min(w*.262,h*.36):earthRadius*384400/AU*(real?1:175)
+ const moonD=moonRadius*d/384400*(expanded?1:cs(moon.lat*R))
+ const sx=expanded?w*.125:cx,sy=cy,ex=expanded?w*.635:sx-earthD*cs(a),ey=expanded?cy:sy-earthD*sn(a)
+ const mx=ex+moonD*cs(b),my=ey+moonD*sn(b)
+ const sr=S*(expanded?.095:.068),er=real?4:S*(expanded?.057:.033),mr=real?2:S*(expanded?.032:.019)
+ const gold='#ffcf77',blue='#82d9ff',violet='#d3bdff'
+ function stroke(X,Y,r,col){c.beginPath();c.arc(X,Y,r,0,2*Math.PI);c.strokeStyle=col;c.lineWidth=1;c.stroke()}
+ function line(x,y,X,Y,col,width=1.6){c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.lineWidth=width;c.strokeStyle=col;c.stroke()}
+ function label(s,X,Y,col){
+  c.save();c.font='600 '+(w<460?12:14)+'px system-ui';c.lineWidth=4;c.strokeStyle='#090e20';c.strokeText(s,X,Y);c.fillStyle=col;c.fillText(s,X,Y);c.restore()
+ }
+ if(!expanded)stroke(sx,sy,earthRadius,'#a6bdfa66')
+ if(!real){
+  c.setLineDash([3,4]);stroke(ex,ey,moonRadius,'#cfbaff77');c.setLineDash([])
+  const rr=moonD*(expanded?.54:.68)
+  c.beginPath();c.moveTo(ex,ey);c.arc(ex,ey,rr,a,b,sweep<0);c.closePath();c.fillStyle='#aa8fff38';c.fill()
+  c.beginPath();c.arc(ex,ey,rr,a,b,sweep<0);c.strokeStyle=violet;c.lineWidth=2;c.stroke()
+ }
+ line(ex,ey,sx,sy,gold)
+ if(!real)line(ex,ey,mx,my,violet,2)
+ halo(c,sx,sy,sr*2.6,'#ff9f3eaa')
+ const g=c.createRadialGradient(sx-sr*.26,sy-sr*.23,0,sx,sy,sr)
+ g.addColorStop(0,'#fff9de');g.addColorStop(.75,'#ffce66');g.addColorStop(1,'#ff9a44');disk(c,sx,sy,sr,g)
+ function planet(X,Y,r,col,angle){
+  disk(c,X,Y,r,'#182441');c.save();c.translate(X,Y);c.rotate(angle)
+  c.beginPath();c.arc(0,0,r,-Math.PI/2,Math.PI/2);c.fillStyle=col;c.fill();c.restore();stroke(X,Y,r,col)
+ }
+ planet(ex,ey,er,blue,a)
+ if(real){disk(c,mx,my,mr,violet);stroke(ex,ey,8,'#c2b8ff99')}
+ else planet(mx,my,mr,'#e6ddff',a)
+ label('太陽',sx,sy+sr+18,gold)
+ if(real)label('地球・月',ex,ey+(ey<cy?24:-16),blue)
+ else {
+  let labelAngle=a+sweep/2+Math.PI
+  if(Math.abs(sweep)>2.65)labelAngle=a-Math.sign(sweep)*Math.PI/2
+  label('地球',ex+(er+17)*cs(labelAngle),ey+(er+15)*sn(labelAngle)+4,blue)
+  let lx=mx+(mr+12)*cs(b),ly=my+(mr+12)*sn(b)
+  if(Math.hypot(lx-sx,ly-sy)<sr+15||Math.abs(lx-sx)<21&&Math.abs(ly-sy-sr-18)<17){lx=mx;ly=my-(mr+11)}
+  label('月',Math.min(w-10,Math.max(10,lx)),Math.min(h-8,Math.max(10,ly))+4,violet)
+ }
+ if(expanded)label(theta.toFixed(2)+'°',ex,my>cy?Math.max(15,cy-moonRadius-18):Math.min(h-8,cy+moonRadius+22),violet)
+ cap.textContent=expanded?'地球を頂点とする実際の角度・距離は模式的':real?'実距離比で投影・地球と月はほぼ重なります':'黄道北側からの投影・地球と月の間隔は175倍'
+ tag.textContent='SUN  ·  EARTH  ·  MOON'
+ title1.textContent='太陽・地球・月'
+ met.innerHTML=metric('地球から見た開き角',theta.toFixed(2),'°')+metric('月の輝面比',(lit.phase_fraction*100).toFixed(1),'%')
+ const stage=ph<6||ph>354?'新月付近':ph<84?'満ちていく月':ph<96?'上弦付近':ph<174?'満ちていく月':ph<186?'満月付近':ph<264?'欠けていく月':ph<276?'下弦付近':'欠けていく月'
+ if(!by('angleText')){
+  extra.innerHTML='<div class="orbRow">'+['公転図','角度を拡大','実距離比','自転'].map((v,i)=>'<button onclick="orbitMode('+i+')">'+v+'</button>').join('')+'</div><div id="angleText"></div><div class="orbRow phases">'+['新月','上弦','満月','下弦'].map((v,i)=>'<button onclick="toPhase('+90*i+')">'+v+'</button>').join('')+'</div><small>選んだ月相の次の日時へ移動します</small>'
+ }
+ extra.querySelectorAll('.orbRow:first-child button').forEach((v,i)=>v.classList.toggle('active',i===orbitalMode))
+ by('angleText').innerHTML='<b>'+stage+'</b>　月の黄緯 '+(moon.lat>=0?'+':'')+moon.lat.toFixed(2)+'°<br>太陽まで '+km(L*AU)+' km'
+}
+
 const when=document.getElementById("when")
 const A=Astronomy,D=86400000,H=D/24,R=Math.PI/180,AU=A.KM_PER_AU,lo=Date.parse('1900-01-01T00:00+09:00'),hi=Date.parse('2100-12-31T23:59+09:00'),fmt=t=>new Date(t+9*H).toISOString().slice(0,16),km=x=>Math.round(x).toLocaleString('en-US'),dist=t=>A.GeoMoon(new Date(t)).Length()*AU,wrap=x=>(x%360+360)%360
 let dragging=false,t=Date.now(),tab=0,run=false,ev=null,cache={},prev=0
@@ -630,7 +701,7 @@ c.beginPath();cache.data.forEach((v,i)=>c.lineTo(xx(i),yy(v)));c.strokeStyle='#b
 function ticks(){let [c,w,h]=canvas(rail),n=+span.value,step=({'.25':1,0.25:1,2:6,30:5,365:60})[n]*(n<3?H:D);if(w<500&&n==365)step*=1.5
 for(let i=Math.floor((t+9*H-n*D/2)/step*10);i<(t+9*H+n*D/2)/step*10;i++){let z=i*step/10-9*H,x=w*(.5+(z-t)/D/n);if(z<lo||z>hi)continue;c.fillStyle=i%10?'#515e7e':'#b1bbd6';c.fillRect(x,14,1,i%5?8:i%10?15:20);if(!(i%10)){c.font='11px system-ui';c.fillText(fmt(z).slice(n<3?11:5,n<3?16:10).replace('-','/'),x,h-5)}}
 c.fillStyle='#b9adff';c.fillRect(w/2-1,7,2,h-25);disk(c,w/2,9,4,'#c1baff')}
-function draw(){document.body.classList.toggle('eclipse',tab===2);
+function draw(){document.body.classList.toggle('triad',tab===1&&orbitalMode!==3);document.body.classList.toggle('eclipse',tab===2);
 document.querySelector('aside').hidden=tab===3
 lab.hidden=tab!==3
 document.body.classList.toggle('experiment',tab===3)
@@ -640,6 +711,7 @@ if(document.activeElement!==when)when.value=fmt(t)
 distance.innerHTML='<span class="big">'+km(d)+'</span><em>km</em>';diff.textContent='前日比 '+(delta>=0?'+':'−')+km(Math.abs(delta))+' km';plot(d);ticks()
 let [c,w,h]=canvas(sky),x=w/2,y=h/2,r=Math.min(w*.376,h*.389)*384400/d
 let solar=tab===2&&ev?.solar
+if(tab===1&&orbitalMode!==3){orbitDiagram(c,w,h,date,sun,moon,d,ph,lit);return}
 if(tab===1){
 tag.textContent='ORBITAL VIEW';title1.textContent='地球の公転・自転';met.innerHTML=metric('太陽までの距離',(sun.vec.Length()*AU/1e8).toFixed(4),'億 km')
 let s=Math.min(w*.24,h*.31),o=w*.275,b=w*.755,Y=y*.87
@@ -651,7 +723,7 @@ let eq=A.Equator('Sun',date,new A.Observer(0,0,0),true,true),ra=eq.ra*15*R,dec=e
 ball(c,b,Y,s*.44,'earth',-A.SiderealTime(date)*15,0,Math.sin(ra)*Math.cos(dec),Math.sin(dec),Math.cos(ra)*Math.cos(dec))
 c.fillStyle='#ccd8ed';c.fillText('太陽と地球',o,Y+s+12);c.fillText('地球と月',b,Y+s+12)
 cap.textContent='黄道北側からの位置関係・縮尺は模式的'
-extra.innerHTML='太陽黄経　'+sun.elon.toFixed(2)+'°　　月の黄緯　'+moon.lat.toFixed(2)+'°<br>地球の表面は赤道上空の固定方向から表示'
+extra.innerHTML='太陽黄経　'+sun.elon.toFixed(2)+'°　　月の黄緯　'+moon.lat.toFixed(2)+'°<br>地球の表面は赤道上空の固定方向から表示<br><button onclick="orbitMode(0)">太陽・地球・月の公転図へ</button>'
 return}
 if(solar){
 let eq=k=>A.Equator(k,date,ev.obs,true,true),u=eq('Sun'),v=eq('Moon'),sr=Math.asin(695700/(u.dist*AU)),mr=Math.asin(1737.4/(v.dist*AU)),a=(v.ra-u.ra)*15*R
@@ -686,7 +758,7 @@ if(Y===year)events.push({e,peak,solar,name:({total:'皆既',partial:'部分',ann
 start=new Date(peak+10*D)
 }}
 events.sort((a,b)=>a.peak-b.peak);return events}
-function setTab(n){tab=n;document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',i===n));span.value=n===2?'0.25':n===1||n===3?'365':'30';speed.value=n===2?5:n===1||n===3?14400:1440}
+function setTab(n){if(n===1)orbitalMode=0;tab=n;document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',i===n));span.value=n===2?'0.25':n===1||n===3?'365':'30';speed.value=n===2?5:n===3?14400:1440}
 function pause(){shadowEnd=null;run=false;go.textContent='▶'}
 function jump(z){pause();t=Math.min(hi,Math.max(lo,z));draw()}
 document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{pause();if(i===2)list();else{setTab(i);draw()}})
@@ -704,8 +776,9 @@ el.onpointerdown=e=>{dragging=true;pause();el.setPointerCapture(e.pointerId);sta
 el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))jump(origin+(start-e.clientX)/el.clientWidth*D*(el===chart?30:+span.value))}
 el.onlostpointercapture=()=>{dragging=false;draw()};el.onpointerup=e=>{if(Math.abs(start-e.clientX)<3)jump(origin+(e.offsetX/el.clientWidth-.5)*D*(el===chart?30:+span.value))}
 }
-about.onclick=()=>{if(tab===2){heading.textContent='観測地点と食の見方';content.innerHTML='<p>初期地点は武蔵小杉駅付近です。全時刻は日本時間です。方位角は北から東回り。高度は海抜0 mでの天体中心の幾何学的な値で、大気差や地形、天候を考慮しません。</p><p>日食は地点ごとの太陽と月の位置を計算し、天の北を上に表示。月食は黄道北を上にした地心からの近似図です。食の時刻・種類は月食全体のもので、見える段階は月の出入りで変わります。月食の開始・終了は半影食を含みます。</p><p>食の最大が地平線下の場合は時間を分割して観測可能な時刻を探します。ごく短い時間だけ見えるケースは見落とすことがあります。3Dの影は太陽と月の位置と半径に基づく近似で、金色の線は皆既・金環の境界の目安です。</p>';dlg.showModal();return}if(tab===3)return seasonInfo();heading.textContent='計算と表示について';content.innerHTML='<p>下の目盛りやグラフを左右にドラッグして移動。タップで指定位置へ。再生速度と同じ時間幅で前後にコマ送りできます。距離グラフは前後15日を1日刻みで描き、中央の点は選択時刻の値です。</p><p>地球と月の中心間距離・月齢・輝面比・軌道・食は Astronomy Engine 2.1.19 で計算。月齢は直前の新月からの経過日数。月相名は目安です。月面は黄道北を上にした近似図で、秤動を反映。地平線に対する傾きや大気差は再現しません。</p><p>軌道の円は平均距離のガイドです。地球の自転と昼夜は別視点で描いています。月食の影と色、太陽の光彩は近似です。日食は特定の観測地点からの見え方で、選択中はその地点に固定。将来の時刻には地球の自転の予測誤差があります。</p><small>Textures: three.js examples / planets · Astronomy Engine © Don Cross (MIT)</small>';dlg.showModal()}
+about.onclick=()=>{if(tab===1){heading.textContent='太陽・地球・月の角度';content.innerHTML='<p>地球の中心から見た太陽と月の方向の差（離角）です。太陽と同じ方向なら0°、直角なら90°、正反対なら180°です。</p><p>金色は太陽への方向、薄紫は月への方向です。公転図では黄道面に投影し、月までの距離を175倍にしています。月の軌道には傾きがあるため、図の角度と立体的に計算した数値には差が出ます。</p><p>「角度を拡大」は3天体を含む平面に正面から向かい、太陽を左に固定して実際の角度を描きます。月の距離は見やすく拡大しています。新月や満月でも月の黄緯によって0°や180°からずれます。</p><p>「実距離比」では距離を同じ倍率で投影します。天体の大きさはどの図でも強調し、円は平均距離の目安です。自転は別の視点で確認できます。</p>';dlg.showModal();return}if(tab===2){heading.textContent='観測地点と食の見方';content.innerHTML='<p>初期地点は武蔵小杉駅付近です。全時刻は日本時間です。方位角は北から東回り。高度は海抜0 mでの天体中心の幾何学的な値で、大気差や地形、天候を考慮しません。</p><p>日食は地点ごとの太陽と月の位置を計算し、天の北を上に表示。月食は黄道北を上にした地心からの近似図です。食の時刻・種類は月食全体のもので、見える段階は月の出入りで変わります。月食の開始・終了は半影食を含みます。</p><p>食の最大が地平線下の場合は時間を分割して観測可能な時刻を探します。ごく短い時間だけ見えるケースは見落とすことがあります。3Dの影は太陽と月の位置と半径に基づく近似で、金色の線は皆既・金環の境界の目安です。</p>';dlg.showModal();return}if(tab===3)return seasonInfo();heading.textContent='計算と表示について';content.innerHTML='<p>下の目盛りやグラフを左右にドラッグして移動。タップで指定位置へ。再生速度と同じ時間幅で前後にコマ送りできます。距離グラフは前後15日を1日刻みで描き、中央の点は選択時刻の値です。</p><p>地球と月の中心間距離・月齢・輝面比・軌道・食は Astronomy Engine 2.1.19 で計算。月齢は直前の新月からの経過日数。月相名は目安です。月面は黄道北を上にした近似図で、秤動を反映。地平線に対する傾きや大気差は再現しません。</p><p>軌道の円は平均距離のガイドです。地球の自転と昼夜は別視点で描いています。月食の影と色、太陽の光彩は近似です。日食は特定の観測地点からの見え方で、選択中はその地点に固定。将来の時刻には地球の自転の予測誤差があります。</p><small>Textures: three.js examples / planets · Astronomy Engine © Don Cross (MIT)</small>';dlg.showModal()}
 window.onresize=()=>{starsDraw();draw()};starsDraw();draw()
+if(location.hash==='#orbit'){setTab(1);draw()}
 if(location.hash==='#seasons'){setTab(3);draw()}
 
 if(location.hash==='#eclipses')list();if(location.hash==='#moons')calendarOpen()
