@@ -488,6 +488,14 @@ dialog::backdrop {
     padding: 9px 5px;
   }
 }
+@media(max-width:930px){
+  aside.saved.open{max-height:42%}
+  aside.saved.open #panel{padding:0 14px 10px}
+  aside.saved.open h2,aside.saved.open .eyebrow{display:none}
+  aside.saved.open .hint{margin:5px 0}
+  aside.saved.open .row{padding:9px 2px}
+  main:has(aside.saved.open) .time{visibility:hidden}
+}
 </style></head><body>
 <header><b class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#68efdf" stroke-width="2.2" stroke-linejoin="round"><path d="M2 25 14 5 26 25Z M17 11 21 7 31 25H25 M8 16l5 2 3-4 5 3"/></svg>SnowScope<i>JAPAN</i></b><div class="grow"></div><nav id="nav"></nav><div class="grow desk"></div><span id="stamp"></span><button onclick="findSite()" aria-label="検索" id="find"></button><button onclick="info()" aria-label="情報">ⓘ</button></header>
 <main><canvas id="map" aria-label="全国積雪地図"></canvas>
@@ -796,7 +804,21 @@ function detail(i) {
       topList(r.slice(0, 3));
   return html;
 }
+function savedMap() { return tab === 4 && fav.length > 0; }
+function centerSaved() {
+  const xs = fav.map(id => site(id)[2]), ys = fav.map(id => site(id)[3]);
+  const mid = a => (Math.max(...a) + Math.min(...a)) / 2;
+  const span = a => Math.max(...a) - Math.min(...a);
+  cam = [mid(xs), mid(ys), Math.max(1.2, span(xs)*1.22), Math.max(1.2,span(ys)*1.55)];
+  selected = fav[0];
+  skiOn = false;
+  three = false;
+  rot = 0;
+  z = 1;
+  $("area").value = "お気に入り";
+}
 function panel() {
+  $("side").classList.toggle("saved",savedMap());
   let i = selected,
     p = site(i),
     html = "",
@@ -812,7 +834,8 @@ function panel() {
     "</small></span><strong>" +
     show(i) +
     "</strong> ⌃";
-  $("ptitle").textContent = tabs[tab] + "　" + fmt(times[index]);
+  $("ptitle").textContent = tabs[tab] + (savedMap() ? " " + fav.length + "件" : "") + "　" + fmt(times[index]);
+  if(savedMap()) $("mini").innerHTML = '<span class="grow">★ お気に入り '+fav.length+'件<br><small>'+p[0]+'</small></span><strong>'+show(i)+'</strong> ⌃';
   if (!tab) html = detail(i);
   if (tab == 1 || tab == 2) {
     let list = (tab == 2 ? skis : r).filter(
@@ -883,7 +906,7 @@ function panel() {
   }
   if (tab == 4)
     html =
-      '<div class="eyebrow">SAVED</div><h2>お気に入り</h2><p class="hint">地点の ☆ でこの端末に保存。スキー場の数値は周辺観測点です。</p>' +
+      '<div class="eyebrow">SAVED</div><h2>お気に入り</h2><p class="hint">地点の☆で保存。スキー場は周辺観測値を表示。</p>' +
       fav.map((b) => row(b)).join("") +
       '<button class="link" onclick="findSite()">＋ 地点を探す</button>';
   $("panel").innerHTML = html;
@@ -902,7 +925,7 @@ function draw() {
   const c = ctx,
     small = mob(),
     left = small ? 0 : 359,
-    bottom = small ? 152 : 117,
+    bottom = small ? (savedMap() && $("side").classList.contains("open") ? $("side").offsetHeight + 14 : 152) : 117,
     usable = Math.max(125, H - bottom - 62),
     ang = three ? rot : 0,
     co = Math.cos(ang),
@@ -949,7 +972,7 @@ function draw() {
   ])
     c.fillText(t, ...proj([x, y]));
   hits = [];
-  let pts = (skiOn ? skis : ids)
+  let pts = (savedMap() ? fav : skiOn ? skis : ids)
     .map((i) => {
       let [x, y] = proj(site(i).slice(2)),
         v = val(i),
@@ -969,7 +992,7 @@ function draw() {
   let rad = Math.min(9, Math.max(3.2, S * 0.1));
   for (let { i, x, y, v, h } of pts) {
     let col = color(v),
-      r = rad + (skiOn ? 2 : 0);
+      r = rad + (isS(i) ? 2 : 0);
     c.fillStyle = col;
     c.strokeStyle = "#061929";
     c.lineWidth = 1.1;
@@ -983,7 +1006,7 @@ function draw() {
       y -= h;
     }
     c.beginPath();
-    if (skiOn) {
+    if (isS(i)) {
       c.moveTo(x, y - r);
       c.lineTo(x + r, y + r * 0.8);
       c.lineTo(x - r, y + r * 0.8);
@@ -1010,12 +1033,16 @@ function draw() {
       (b.v ?? -100) - (a.v ?? -100),
   );
   for (let { x, y, i, v, h } of pts) {
-    if ((v == null || (v == 0 && m == 0)) && i != selected) continue;
-    let txt = site(i)[0] + "  " + (skiOn ? "周辺 " : "") + show(i),
+    if ((v == null || (v == 0 && m == 0)) && i != selected && !savedMap()) continue;
+    let txt = site(i)[0] + "  " + (isS(i) ? "周辺 " : "") + show(i),
       w = c.measureText(txt).width + 18,
       l = x - w / 2,
       t = y - h - rad - 35,
       sel = i == selected;
+    if (savedMap() && x >= left && x <= W && y >= 54 && y <= H-bottom) {
+      l = Math.max(left+5, Math.min(l,W-w-(t<240 ? 59 : 6)));
+      t = Math.max(55,t);
+    }
     if (
       l < left + 3 ||
       l + w > W - 3 ||
@@ -1040,8 +1067,8 @@ function draw() {
     c.lineWidth = 1;
     c.stroke();
     c.fillStyle = sel ? "#012e34" : "#f1faff";
-    c.fillText(txt, x, t + 17);
-    hits.push([x, t + 12, i, w / 2]);
+    c.fillText(txt, l + w/2, t + 17);
+    hits.push([l + w/2, t + 12, i, w / 2]);
   }
 }
 function update() {
@@ -1087,15 +1114,25 @@ function update() {
 function expand() {
   $("side").classList.add("open");
   $("side").scrollTop = 0;
+  if(savedMap()) draw();
 }
 function collapse() {
   $("side").classList.remove("open");
+  if(savedMap()) draw();
 }
 function go(k) {
   stop();
   filter = "";
   official = false;
+  const leavingSaved = savedMap() && k !== 4;
   tab = k;
+  if (savedMap()) centerSaved();
+  else if (leavingSaved) {
+    cam = areas["全国"].slice();
+    $("area").value = "全国";
+    z = 1;
+    rot = 0;
+  }
   if (k == 2) {
     skiOn = true;
     if (!isS(selected))
@@ -1112,6 +1149,7 @@ function go(k) {
   else collapse();
 }
 function switchSki() {
+  if(savedMap()) go(0);
   skiOn = !skiOn;
   if (!skiOn && isS(selected)) selected = ref(selected);
   if (skiOn && !isS(selected))
@@ -1124,10 +1162,15 @@ function switchSki() {
 }
 function pick(i, focus = false) {
   stop();
+  if (savedMap()) {
+    focus = true;
+    $("area").value = "地点周辺";
+  }
   selected = i;
   skiOn = isS(i);
   tab = 0;
   if (focus) {
+    $("area").value = "地点周辺";
     cam = [...site(i).slice(2, 4), 3, 3];
     z = 1;
   }
@@ -1191,8 +1234,11 @@ $("metric").onchange = (e) => {
 $("area").innerHTML = Object.keys(areas)
   .map((n) => "<option>" + n + "</option>")
   .join("");
+$("area").insertAdjacentHTML("beforeend",'<option disabled>地点周辺</option><option>お気に入り</option>');
 $("area").onchange = () => reset($("area").value);
 function reset(k = "全国") {
+  if(k === "お気に入り") return go(4);
+  if(tab===4) go(0);
   cam = areas[k].slice();
   $("area").value = k;
   rot = 0;
@@ -1301,5 +1347,5 @@ function info() {
 }
 window.onresize = resize;
 resize();
-update();
+if(fav.length) go(4); else update();
 </script></body></html>
