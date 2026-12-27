@@ -60,6 +60,18 @@ header,nav,.row,footer,.tabs{display:flex;align-items:center;justify-content:spa
 @media(max-width:760px){nav button{padding:8px 0}#installLuna,#mode{font-size:11px;padding:8px 9px}strong{gap:6px;letter-spacing:3px}.appbar{gap:4px}}
 @media(max-width:350px){strong{font-size:15px;letter-spacing:2px}#installLuna,#mode{padding:7px 5px}}
 @media(display-mode:standalone),(display-mode:fullscreen){#installLuna{display:none}}
+</style><style>
+#extra .fullBox{margin-top:10px;border:1px solid #7565ad85;border-radius:14px;background:#171b35;line-height:1.45;overflow:hidden}
+#extra .nextFull,#extra .todayFull button{background:none;border:0;width:100%;margin:0;text-align:left;color:#f0f1ff;padding:11px 14px}
+#extra .nextFull:hover,#extra .todayFull button:hover{background:#ffffff08}
+.nextFull strong{font-size:13px;letter-spacing:.04em;color:#cbc3ff;font-weight:600}
+.countFull{font-size:13px;color:#a7efe0;font-weight:600}
+.moonInfo{margin-top:4px;flex-wrap:wrap;gap:4px}.moonInfo b{font-size:16px}.moonInfo small{color:#d2d9ee;letter-spacing:0}
+.nextFull .tagSet{margin:7px 0 0}.todayFull{border-left:3px solid #ffe3ad;padding:0 10px;margin:10px 0;line-height:1.5}
+#extra .todayFull button{padding:3px 0}.todayFull .tagSet:empty{display:none}
+#extra .fullBox #moonOpen{width:100%;background:#ffffff05;color:#c8c2f7;border:0;border-top:1px solid #ffffff17;border-radius:0;padding:8px;font-size:13px}
+#extra .fullBox>small{display:block;padding:10px}
+@media(max-width:760px){#extra .fullBox{margin-top:5px}#extra .nextFull{padding:8px 11px}.moonInfo b{font-size:14px}.moonInfo small{font-size:11px}.nextFull .tagSet{margin-top:4px}#extra .fullBox #moonOpen{padding:6px}}
 </style><canvas id="stars"></canvas><main><header><strong><i></i>LUNA</strong><nav><button class="active">月を観測</button><button>軌道を見る</button><button>日食・月食</button><button>季節の実験</button></nav><div class="appbar"><button id="installLuna">インストール</button><button id="mode">◷　現在に戻る</button></div></header>
 <div id="scene"><div class="view"><canvas id="sky"></canvas><div class="caption" id="cap"></div></div><aside><div class="eyebrow" id="tag"></div><h1 id="title1"></h1><div class="metrics" id="met"></div><label>地球と月の距離</label><div class="row"><span id="distance"></span><span id="diff"></span></div><canvas id="chart"></canvas><div id="extra"></div></aside><section id="lab" hidden>
 <div class="row"><h2>地軸の傾き <output id="angleVal"></output></h2><select id="place" aria-label="観測地点"><option value="35.58">川崎（北緯35.6°）</option><option value="43.06">札幌（北緯43.1°）</option><option value="26.21">那覇（北緯26.2°）</option><option value="0">赤道（0°）</option><option value="-33.87">シドニー（南緯33.9°）</option><option value="69.65">トロムソ（北緯69.7°）</option><option value="-77.85">南極・マクマード（南緯77.9°）</option></select></div>
@@ -592,9 +604,21 @@ function moonPanel(){
  const day=fmt(t).slice(0,10),y=+day.slice(0,4)
  if(moonKey===day&&by('moonOpen'))return
  moonKey=day
- shownMoon=fullYear(y).find(p=>p.date.slice(0,10)>=day)||(y<2100?fullYear(y+1)[0]:fullYear(y).at(-1))
- let p=shownMoon,now=day===p.date.slice(0,10)
- extra.innerHTML='<div class="moonBar"><button id="moonOpen" onclick="calendarOpen()">満月カレンダー</button><button class="moonJump" onclick="showMoon(shownMoon.time)"><small>'+(now?'選択日の満月':p.time<t?'前の満月':'次の満月')+'　'+p.date.slice(5).replace('-','/').replace('T',' ')+'</small><br><b>'+p.name+'</b></button></div><div class="tagSet">'+moonTags(p)+'</div>'+(now&&p.eclipse?'<button onclick="redView()">皆既月食の最大へ</button>':'')
+ const rows=fullYear(y)
+ shownMoon=rows.find(p=>p.date.slice(0,10)===day)
+ const nextFull=rows.find(p=>p.date.slice(0,10)>day)||(y<2100?fullYear(y+1)[0]:null)
+ let current=''
+ if(shownMoon){
+  current='<div class="todayFull"><button onclick="showMoon(shownMoon.time)"><small>選択日の満月　'+shownMoon.date.slice(11)+'</small> <b>'+shownMoon.name+'</b></button><div class="tagSet">'+moonTags(shownMoon)+'</div>'+(shownMoon.eclipse?'<button onclick="redView()">皆既月食の最大へ</button>':'')+'</div>'
+ }
+ let coming=''
+ if(nextFull){
+  const left=Math.round((Date.parse(nextFull.date.slice(0,10))-Date.parse(day))/D)
+  const tags=moonTags(nextFull)
+  coming='<button class="nextFull" onclick="showMoon('+nextFull.time+')"><span class="row"><strong>次の満月</strong><span class="countFull">あと'+left+'日</span></span><span class="row moonInfo"><b>'+nextFull.name+'</b><small>'+nextFull.date.replaceAll("-","/").replace("T"," ")+'</small></span>'+(tags?'<span class="tagSet">'+tags+'</span>':'')+'</button>'
+ }
+ extra.innerHTML=current+'<div class="fullBox">'+(coming||'<small>2100年末までの満月はすべて終了しました</small>')+'<button id="moonOpen" onclick="calendarOpen()">満月カレンダー</button></div>'
+
 }
 function redView(){
  ev=localEvent(shownMoon.eclipse,false);globe=false;setTab(2);jump(ev.peak)
