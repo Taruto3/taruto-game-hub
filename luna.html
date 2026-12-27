@@ -73,6 +73,16 @@ header,nav,.row,footer,.tabs{display:flex;align-items:center;justify-content:spa
 #upcomingMoon .fullBox #moonOpen{width:100%;background:#ffffff05;color:#c8c2f7;border:0;border-top:1px solid #ffffff17;border-radius:0;padding:8px;font-size:13px}
 #upcomingMoon .fullBox>small{display:block;padding:10px}
 @media(max-width:760px){#upcomingMoon .fullBox{margin-top:5px}#upcomingMoon .nextFull{padding:8px 11px}.moonInfo b{font-size:14px}.moonInfo small{font-size:11px}.nextFull .tagSet{margin-top:4px}#upcomingMoon .fullBox #moonOpen{padding:6px}}
+footer{flex-wrap:wrap;gap:2px 12px}
+#releaseBtn{color:#cdc7ff;min-height:40px}
+.releaseHead{background:#1c2441;padding:12px;border-radius:12px;margin-top:16px;font-weight:600}
+#checkRelease{padding:8px 10px;font-size:13px;color:#17132d;background:#bfb5ff;white-space:nowrap}
+#releaseStatus{font-size:13px;color:#a7efe0}
+#releaseStatus:not(:empty){margin-top:8px}
+.releaseItem{font-size:14px;line-height:1.7;padding:12px 0;border-bottom:1px solid #ffffff19;color:#dfe6f8}
+.releaseItem b,#content h3{color:#c9c1ff;font-size:14px}
+#content h3{margin:20px 0 0}
+@media(max-width:480px){footer small{width:100%;text-align:center}}
 </style><canvas id="stars"></canvas><main><header><strong><i></i>LUNA</strong><nav><button class="active">月を観測</button><button>軌道を見る</button><button>日食・月食</button><button>季節の実験</button></nav><div class="appbar"><button id="installLuna">インストール</button><button id="mode">◷　現在に戻る</button></div></header>
 <div id="scene"><div class="view"><canvas id="sky"></canvas><div class="caption" id="cap"></div></div><aside><div class="eyebrow" id="tag"></div><h1 id="title1"></h1><div class="metrics" id="met"></div><label>地球と月の距離</label><div class="row"><span id="distance"></span><span id="diff"></span></div><canvas id="chart"></canvas><div id="extra"></div></aside><section id="lab" hidden>
 <div class="row"><h2>地軸の傾き <output id="angleVal"></output></h2><select id="place" aria-label="観測地点"><option value="35.58">川崎（北緯35.6°）</option><option value="43.06">札幌（北緯43.1°）</option><option value="26.21">那覇（北緯26.2°）</option><option value="0">赤道（0°）</option><option value="-33.87">シドニー（南緯33.9°）</option><option value="69.65">トロムソ（北緯69.7°）</option><option value="-77.85">南極・マクマード（南緯77.9°）</option></select></div>
@@ -89,7 +99,7 @@ header,nav,.row,footer,.tabs{display:flex;align-items:center;justify-content:spa
 <div class="panel"><div class="tabs"><div class="date"><input id="when" type="datetime-local" min="1900-01-01T00:00" max="2100-12-31T23:59" aria-label="観測日時"><small>日本時間</small></div>
 <div class="play"><button id="back" aria-label="戻る">◀Ⅰ</button><button class="primary" id="go" aria-label="再生・停止">▶</button><button id="next" aria-label="進む">Ⅰ▶</button><select id="speed" aria-label="再生速度"></select></div><select id="span" aria-label="時間軸の幅"><option value=".25">6時間</option><option value="2">2日間</option><option selected value="30">30日間</option><option value="365">1年間</option></select></div><canvas id="rail" aria-label="左右にドラッグして観測日時を変更"></canvas></div>
 <div id="upcomingMoon"></div>
-<footer><small>1900 – 2100　·　JST</small><button id="about">ⓘ 計算と表示について</button></footer></main>
+<footer><small>1900 – 2100　·　JST</small><button id="releaseBtn"></button><button id="about">ⓘ 計算と表示について</button></footer></main>
 <dialog id="dlg"><div class="row"><h2 id="heading"></h2><button onclick="dlg.close()">閉じる</button></div><div id="content"></div></dialog>
 <script>
 /*
@@ -831,6 +841,50 @@ if(location.hash==='#seasons'){setTab(3);draw()}
 
 if(location.hash==='#eclipses')list();if(location.hash==='#moons')calendarOpen()
 </script><script>
+const releases=[
+ ['1.0.0','2026/12/27','画面下に版数を表示。ここから更新履歴と最新版を確認できます。'],
+ [null,'2026/12/27','日時・再生ボタン・スライダーを距離グラフの下に移し、その下に「次の満月」を配置しました。'],
+ [null,'2026/12/27','選択日の満月と次の満月を分け、次の満月までの日数を表示しました。'],
+ [null,'','ホーム画面用のアイコンとアプリのインストールに対応しました。'],
+ [null,'','太陽と地球の公転図に月を追加し、３天体の角度を確認できるようにしました。'],
+ [null,'','満月カレンダーにスーパームーンやマイクロムーンなどの情報を追加しました。']
+]
+const version=releases[0][0],releaseBtn=by('releaseBtn')
+releaseBtn.textContent='v'+version+'　更新履歴'
+const cleanURL=new URL(location.href)
+if(cleanURL.searchParams.has('lunaRefresh')){
+ cleanURL.searchParams.delete('lunaRefresh')
+ history.replaceState(history.state,'',cleanURL)
+}
+releaseBtn.onclick=()=>{
+ pause()
+ heading.textContent='LUNA 更新履歴'
+ content.innerHTML='<div class="releaseHead row"><div><small>使用中のバージョン</small><div>v'+version+'</div></div><button id="checkRelease">最新版を確認</button></div><div id="releaseStatus" role="status"></div>'+
+ releases.map(([v,date,detail],i)=>(i===1?'<h3>版数表示を始める前の主な変更</h3>':'')+'<div class="releaseItem">'+(v?'<b>v'+v+'</b>　':'')+(date?'<small>'+date+'</small>':'')+'<div>'+detail+'</div></div>').join('')
+ const check=by('checkRelease'),status=by('releaseStatus')
+ check.onclick=async()=>{
+  check.disabled=true
+  status.textContent='確認中…'
+  try{
+   const url=new URL(location.href)
+   url.hash=''
+   url.searchParams.set('lunaRefresh',Date.now())
+   const res=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(15000)})
+   if(!res.ok||res.url!==url.href||!navigator.onLine)throw Error()
+   const found=(await res.text()).match(/const releases=\[\s*\['(\d+\.\d+\.\d+)'/)
+   if(!found)throw Error()
+   const latest=found[1]
+   if(latest===version)status.textContent='最新版を使用中です。'
+   else if(latest.localeCompare(version,'en',{numeric:true})>0){
+    status.textContent='v'+latest+' が公開されています。'
+    check.textContent='更新して開く'
+    check.onclick=()=>{url.hash=location.hash;location.replace(url)}
+   }else status.textContent='公開ページの更新中です。少し待ってからお試しください。'
+  }catch{status.textContent='最新版を確認できませんでした。通信環境を確認して再度お試しください。'}
+  finally{check.disabled=false}
+ }
+ dlg.showModal();dlg.scrollTop=0
+}
 const lunaInstall=document.getElementById('installLuna')
 if(navigator.standalone)lunaInstall.hidden=true
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
