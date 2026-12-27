@@ -1,0 +1,31 @@
+{
+  "name": "渋滞レーダー",
+  "short_name": "渋滞レーダー",
+  "lang": "ja",
+  "id": "./traffic-radar.html",
+  "start_url": "./traffic-radar.html",
+  "scope": "./traffic-radar.html",
+  "display": "browser",
+  "theme_color": "#091323",
+  "background_color": "#091323",
+  "icons": [
+    {
+      "src": "traffic-radar-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "traffic-radar-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "traffic-radar-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
