@@ -630,13 +630,39 @@ body.pred .row{gap:6px}
 .depthNext .snowPair>div{background:#102c40;border:1px solid #265168;padding:7px 2px;text-align:center;border-radius:11px}
 .depthNext .snowPair b{font-size:clamp(12px,3.7vw,14px)}
 .jmaMore summary,.estimate summary{cursor:pointer;font-size:12px;color:#83eddf;padding:5px 0}.estimate .delta{font-weight:700;color:#ffcf73;margin-top:7px}.estimate p{margin:6px 0}.estimate .snowHours b:nth-child(3n+2){text-align:center}.estimate .chart{margin:4px 0}
+#wxBox{margin:10px 0;background:#10293d;border:1px solid #305067;border-radius:13px;padding:10px;font-size:13px}
+#wxBox small,#wxInfo{font-size:11px;color:#afc7da}
+#wxBox a,.wxMini,#wxBox em,.wxWeek summary,#wxClock{color:var(--ice);font-style:normal}
+.wxMini{font-size:12px;margin-right:5px}
+.wxHours{display:flex;overflow:auto;text-align:center;margin:7px 0;scrollbar-width:thin;overscroll-behavior-x:contain}
+.wxHours>div{display:grid;flex:0 0 49px;grid-template-rows:20px 24px 20px 20px 20px;align-items:center;border-right:1px solid #ffffff14}
+.wxHours>div:nth-child(even){background:#153249}
+.wxHours>div span{font-size:18px}
+.wxHours .wxUnits{position:sticky;left:0;background:#10293d;font-size:11px;flex-basis:39px;text-align:left}
+.wxHours .wxUnits span{font-size:11px}
+.wxWeek>div{display:grid;grid-template-columns:19% 31% 32% 18%;font-size:11px;padding:6px 0;border-top:1px solid #345065}
+.wxWeek>div>*:last-child{text-align:right}
+#wxBox summary{cursor:pointer;padding:6px 0;font-weight:bold}
+.wxWarn{color:#ffda90;font-size:12px}
+.wxActions{display:flex;gap:6px;margin-top:5px}
+.wxActions #nightOpen{margin:0;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#wxOpen,#weatherUI button{white-space:nowrap;color:var(--ice);font-size:12px}
+#weatherUI .flex{gap:5px;margin:4px 0}
+#weatherUI button{flex:1;padding:6px 4px}
+#weatherUI button.on{background:var(--ice);color:#05233a}
+#wxClock{white-space:nowrap;font-size:13px}
+#wxBox a,#weatherUI a{display:inline;padding:0;background:none;border:0;text-decoration:underline}#weatherUI a{font-size:11px;color:#aecadd;float:right}
+#snowUI[hidden],#weatherUI[hidden],#metric[hidden],#skiToggle[hidden],#wxRetry[hidden]{display:none!important}
 </style></head><body>
 <header><b class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#68efdf" stroke-width="2.2" stroke-linejoin="round"><path d="M2 25 14 5 26 25Z M17 11 21 7 31 25H25 M8 16l5 2 3-4 5 3"/></svg>SnowScope<i>JAPAN</i></b><div class="grow"></div><nav id="nav"></nav><div class="grow desk"></div><button id="syncNow" type="button" aria-label="最新の観測値に更新" title="最新の観測値に更新"><span><span id="stamp"></span><small id="state" role="status">保存値</small></span><b>↻</b></button><button onclick="findSite()" aria-label="検索" id="find"></button><button id="about" onclick="info()" aria-label="バージョン情報と改版履歴">ⓘ<small id="version"></small></button></header>
 <main><canvas id="map" aria-label="全国積雪地図"></canvas>
 <div class="quick"><button id="past" onclick="snowfall()"></button><button id="future" onclick="forecast()"></button></div>
 <div class="tools"><span id="riskKey"><b style="color:#ff6c86">● 可能性が高い</b>　<b style="color:#ffbd54">● 可能性あり</b></span><select id="metric" aria-label="表示する数値"></select><select id="area" aria-label="表示地域"></select><button id="tilt" onclick="toggle3()">3D</button><button id="skiToggle" onclick="switchSki()">ゲレンデ</button></div>
 <div class="rail"><button onclick="zoom(1.4)" aria-label="拡大">＋</button><button onclick="zoom(1/1.4)" aria-label="縮小">−</button><button onclick="reset()" aria-label="全国へ">⌂</button><button id="rotate" hidden onclick="rot+=.45;draw()" aria-label="回転">↻</button></div>
-<div class="time float"><div id="snowModes"><button data-k="0" onclick="snowMap(0)">観測積雪</button><button data-k="7" onclick="snowMap(7)">3h降雪予想</button><button data-k="8" onclick="snowMap(8)">6h降雪予想</button><button data-k="9" onclick="snowMap(9)">6h後積雪</button></div><div class="scale" id="scale"></div><div class="flex"><button id="play" onclick="play()" aria-label="時間再生">▶</button><b id="clock" style="white-space:nowrap;font-size:12px"></b><input type="range" min="0" id="slider" aria-label="積雪深の観測・予想時刻"><button onclick="snowMap(0)" style="white-space:nowrap;font-size:12px">現在</button></div><small id="snowMsg"></small><button id="nightOpen" onclick="openNight()"></button></div>
+<div class="time float"><div id="snowUI"><div id="snowModes"><button data-k="0" onclick="snowMap(0)">観測積雪</button><button data-k="7" onclick="snowMap(7)">3h降雪予想</button><button data-k="8" onclick="snowMap(8)">6h降雪予想</button><button data-k="9" onclick="snowMap(9)">6h後積雪</button></div><div class="scale" id="scale"></div><div class="flex"><button id="play" onclick="play()" aria-label="時間再生">▶</button><b id="clock" style="white-space:nowrap;font-size:12px"></b><input type="range" min="0" id="slider" aria-label="積雪深の観測・予想時刻"><button onclick="snowMap(0)" style="white-space:nowrap;font-size:12px">現在</button></div><small id="snowMsg"></small><div class="wxActions"><button id="nightOpen" onclick="openNight()"></button><button id="wxOpen" onclick="openWeather()">天気地図 ›</button></div></div>
+<div id="weatherUI" hidden><div class="flex"><button data-wmode="1" onclick="weatherMap(1)">天気</button><button data-wmode="2" onclick="weatherMap(2)">気温 ℃</button><button data-wmode="3" onclick="weatherMap(3)">風 m/s</button><button onclick="weatherMap(0);collapse();update()">積雪に戻る</button></div>
+<div class="flex"><b id="wxClock"></b><input id="wxRange" type="range" min="0" max="24" value="0" aria-label="天気予報の時刻" oninput="wxOffset=+this.value;draw()"></div>
+<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a><small id="wxInfo"></small><button id="wxRetry" hidden onclick="getNights([...wxCities,...fav,selected].filter(i=>!wxAt(i)),true)">再試行</button></div></div>
 <aside id="side"><div id="savedStrip" hidden></div><button class="mini" id="mini" onclick="expand()"></button><div id="panhead" class="line"><small id="ptitle"></small><button class="link" onclick="collapse()">閉じる ⌄</button></div><div id="panel"></div></aside></main>
 <dialog id="night" aria-label="夜間・12時間降雪予想"><button class="close link" onclick="$('night').close()">閉じる ×</button><div id="nightBody"></div></dialog><dialog id="dialog"><button class="close link" onclick="dialog.close()">閉じる ×</button><div id="modal"></div></dialog>
 <script>
@@ -801,7 +827,7 @@ function row(i, r = "", search = false) {
         p[6].split("/")[0] +
         "）</small>"
       : "") +
-    (tab===4?'<small class="fcFav">積雪 '+showObs(i)+' ・ 6h降雪 '+amount(i)+'</small><small class="nightBrief" data-night="'+i+'">☾ '+nightBrief(i)+'</small>':'')+
+    (tab===4?'<small class="fcFav">'+wxMini(i)+' 積雪 '+showObs(i)+' ・ 6h降雪 '+amount(i)+'</small><small class="nightBrief" data-night="'+i+'">☾ '+nightBrief(i)+'</small>':'')+
     '</span><b class="num">' +
     show(i) +
     "</b></button>"
@@ -882,7 +908,7 @@ function detail(i) {
     (fav.includes(i) ? "★" : "☆") +
     "</button></div><h2>" +
     p[0] +
-    "</h2>"+depthSummary(i)+'<section class="snowBox estimate">'+depthPlot(i)+'</section>'+`<button data-night="${i}" class="nightLink" onclick="openNight('${i}')">${nightSummary(i)}</button>`+snowCard(i);
+    "</h2>"+depthSummary(i)+'<section id="wxBox"></section><section class="snowBox estimate">'+depthPlot(i)+'</section>'+`<button data-night="${i}" class="nightLink" onclick="openNight('${i}')">${nightSummary(i)}</button>`+snowCard(i);
   if (isS(i))
     html +=
       "<p>" +
@@ -962,12 +988,12 @@ function showSavedStrip(){
   if(!showStrip)return;
   const pos=$("favCards")?.scrollLeft||0;
   strip.innerHTML='<div class="line"><span>★ お気に入り　'+fav.length+'件　'+period().replaceAll(':00','')+(fresh()?'時予報':'')+'</span><button class="link" onclick="go(4)">一覧へ →</button></div><div id="favCards">'+fav.map(i=>
-    '<button onclick="pick(\''+i+'\')" style="flex-basis:' + Math.max(161,Math.min(256,site(i)[0].length*13+25)) + 'px" title="'+site(i)[0]+'"><b>'+site(i)[0]+'</b><small>'+(isS(i)?'周辺 '+site(ref(i))[0]:'積雪')+'</small> <strong>'+showObs(i)+'</strong><span class="fcFav">6h降雪 '+amount(i)+'</span><small class="nightBrief" data-night="'+i+'">☾ '+nightBrief(i)+'</small></button>' 
+    '<button onclick="pick(\''+i+'\')" style="flex-basis:' + Math.max(161,Math.min(256,site(i)[0].length*13+25)) + 'px" title="'+site(i)[0]+'"><b>'+wxMini(i)+site(i)[0]+'</b><small>'+(isS(i)?'周辺 '+site(ref(i))[0]:'積雪')+'</small> <strong>'+showObs(i)+'</strong><span class="fcFav">6h降雪 '+amount(i)+'</span><small class="nightBrief" data-night="'+i+'">☾ '+nightBrief(i)+'</small></button>' 
   ).join("")+'</div>';
   $("favCards").scrollLeft=pos;
 }
 function panel() {
-  $("nightOpen").textContent="☾ "+site(selected)[0]+"　12h・朝までの降雪予想 ›";
+  $("nightOpen").textContent="☾ "+site(selected)[0]+"　夜間・12h降雪 ›";
   ensureNight();
   showSavedStrip();
   $("side").classList.toggle("saved",savedMap());
@@ -1072,7 +1098,7 @@ function panel() {
       '<button class="link" onclick="findSite()">＋ 地点を探す</button>';
   const jmaOpen=$("panel").querySelector(".jmaMore[open]")&&$("panel").dataset.plotId===selected;
   const unfolded=$("panel").querySelector(".estimate details[open]")&&$("panel").dataset.plotId===selected;
-  $("panel").innerHTML = html;
+  wxRefresh(()=>{$("panel").innerHTML = html});
   $("panel").dataset.plotId=selected;
   if(jmaOpen&&$("panel").querySelector(".jmaMore"))$("panel").querySelector(".jmaMore").open=true;
   if(unfolded&&$("panel").querySelector(".estimate details"))$("panel").querySelector(".estimate details").open=true;
@@ -1098,7 +1124,7 @@ function draw() {
     si = Math.sin(ang),
     tilt = three ? 0.67 : 1;
   A = (W + left) / 2 - 8;
-  const reserve=three?Math.min(usable*0.32,120):0;
+  const reserve=three&&!wxMode?Math.min(usable*0.32,120):0;
   B = topY + (usable+reserve)*0.5;
   S = Math.min((W - left - 26) / cam[2], (usable-reserve) / (cam[3] * tilt)) * z;
   const proj = ([x, y]) => {
@@ -1140,6 +1166,7 @@ function draw() {
     c.fillText(t, ...proj([x, y]));
   hits = [];
   if(tab===5){paintRisk(c,proj);return;}
+  if(wxMode){drawWeather(c,proj,left,topY);return}
   let pts = (savedMap() ? fav : skiOn ? skis : tab===0 ? ids.concat(fav.filter(isS)) : ids)
     .map((i) => {
       let [x, y] = proj(site(i).slice(2)),
@@ -1287,18 +1314,19 @@ function update() {
 let closingSheet=false, restoringSheet=false;
 function rememberSheet(){
  if(restoringSheet||closingSheet||!mob())return;
- const state={snowSheet:true,tab,selected,m,lead,area:$("area").value,cam:[...cam],z,rot,three,skiOn};
+ const state={snowSheet:true,weather:wxMode,tab,selected,m,lead,area:$("area").value,cam:[...cam],z,rot,three,skiOn};
  if(history.state?.snowSheet)history.replaceState(state,"");
  else history.pushState(state,"");
 }
 function restoreSheet(state){
+ if(wxMode)weatherMap(0);
  restoringSheet=true;
  try{
   stop();
   if(state?.snowSheet){
    ({tab,selected,m,lead,cam,z,rot,three,skiOn}=state);
    $("area").value=state.area;index=end;
-   update();expand();
+   update();if(state.weather){$("side").classList.remove("open");weatherMap(state.weather)}else expand();
   }else{
    m=0;index=end;lead=6;three=true;currentZone="";riskFilter="";
    selected=fav[0]||"54836";
@@ -1317,6 +1345,7 @@ window.addEventListener("popstate",e=>{
  restoreSheet(e.state);
 });
 function expand() {
+ if(wxMode){weatherMap(0);draw()}
   rememberSheet();
   $("side").classList.add("open");prepareSnow();
   $("side").scrollTop = 0;
@@ -1324,13 +1353,14 @@ function expand() {
 }
 function collapse() {
   $("side").classList.remove("open");
-  if(!restoringSheet&&!closingSheet&&history.state?.snowSheet){
+  if(!wxMode&&!restoringSheet&&!closingSheet&&history.state?.snowSheet){
     closingSheet=true;
     history.back();
   }
   if(savedMap()||tab===5) draw();
 }
 function go(k) {
+ if(wxMode)weatherMap(0);
   stop();
   filter = "";
   official = false;
@@ -1364,6 +1394,7 @@ function go(k) {
   else collapse();
 }
 function switchSki() {
+ if(wxMode)weatherMap(0);
   if(savedMap()) go(0);
   skiOn = !skiOn;
   if (!skiOn && isS(selected)) selected = ref(selected);
@@ -1376,6 +1407,7 @@ function switchSki() {
   update();
 }
 function pick(i, focus = false) {
+ if(wxMode)weatherMap(0);
   stop();
   if (savedMap() || tab===5) {
     focus = true;
@@ -1566,6 +1598,7 @@ function findSite() {
 }
 // Add the newest release first. Application versions are separate from observation timestamps.
 const releases=[
+  ["2.3.0","2026/12/29","地点とスキー場に24時間・週間天気予報、お気に入りに天気と気温、地図に代表地点の天気・気温・風の予想を追加しました。"],
   ["2.2.1","2026/12/29","スマホの戻る操作で地点詳細や各タブから全国の3D地図とお気に入りに戻れるようにしました。"],
   ["2.2.0","2026/12/29","観測から12時間先までの推定積雪深を点線で表示。発表直後の大雪の見通しが取得失敗になる不具合を修正。"],
   ["2.1.1","2026/12/27","地点名の下に現在の積雪、次に3・6時間先の予想積雪深を表示。夜間の降雪予想と時間別の詳細をその下に移動。"],
@@ -1919,6 +1952,7 @@ function snowCard(i){
 }
 function showObs(i){const a=nowAt(i,0);return a==null?'—':a+'cm'}
 function snowMap(k){
+ if(wxMode)weatherMap(0);
  stop();m=k;index=end;lead=k===7?3:6;
  if(tab!==0){tab=0;if($('area').value==='お気に入り'){cam=areas['全国'].slice();z=1;$('area').value='全国'}}
  collapse();update();
@@ -2008,6 +2042,9 @@ function nightSummary(i){
  return '<span>☾　'+nightBrief(i)+'</span><small>12h降雪　'+nightValue(i,hour,hour+12*HOUR)+'　 ›</small>';
 }
 function paintNight(){
+ wxRefresh(()=>{});
+ for(const el of document.querySelectorAll('[data-wx]'))el.textContent=wxBrief(el.dataset.wx);
+ if(wxMode)draw();
  const box=$("panel").querySelector(".estimate");
  if(box&&nightData.has(selected)){
   const open=box.querySelector('details')?.open;
@@ -2036,21 +2073,21 @@ async function getNights(list,force=false){
   const group=todo.splice(0,15);
   try{
    const coords=k=>group.map(i=>site(i)[k]).join(',');
-   const data=await request('https://api.open-meteo.com/v1/forecast?latitude='+coords(3)+'&longitude='+coords(2)+'&hourly=snowfall&timezone=Asia%2FTokyo&forecast_days=3&past_days=1&models=jma_seamless','json');
+   const data=await request('https://api.open-meteo.com/v1/forecast?latitude='+coords(3)+'&longitude='+coords(2)+'&hourly=snowfall,weather_code,temperature_2m,wind_speed_10m,wind_direction_10m,rain,precipitation&daily=weather_code,temperature_2m_min,temperature_2m_max,snowfall_sum&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7&past_days=1&models=jma_seamless','json');
    const rows=Array.isArray(data)?data:[data];
    if(rows.length!==group.length)throw Error();
    group.forEach((i,j)=>{
     const row=rows[j],values={};
     if(row?.hourly_units?.snowfall==='cm'&&row.utc_offset_seconds===32400&&Array.isArray(row.hourly?.time))
      row.hourly.time.forEach((t,k)=>{values[Date.parse(t+'+09:00')]=row.hourly.snowfall?.[k]});
-    nightData.set(i,Object.keys(values).length?{values,stamp:Date.now(),checked:now}:{error:true,checked:now});
+    nightData.set(i,Object.keys(values).length?{values,wx:decodeWeather(row),stamp:Date.now(),checked:now}:{error:true,checked:now});
    });
   }catch{for(const i of group)nightData.set(i,{error:true,checked:now})}
   paintNight();
  }
 }
 function ensureNight(force=false){
- const list=[selected,...fav];
+ const list=[selected,...fav,...(wxMode?wxCities:[])];
  if($('night').open)list.push(nightFocus);
  getNights(list,force);
 }
@@ -2059,6 +2096,92 @@ setInterval(()=>{
  if(!document.hidden&&h!==nightTick){nightTick=h;ensureNight();paintNight()}
 },30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){ensureNight();paintNight()}});
+
+let wxMode=0, wxOffset=0;
+const wxCities='札幌 東京 大阪 新潟 福岡 釧路 仙台 金沢 広島 高知 名古屋 青森 鹿児島 稚内 松江 長野 旭川 秋田 盛岡 函館 静岡 津南'.split(' ').map(n=>ids.find(i=>site(i)[0]===n)).filter(Boolean);
+function decodeWeather(r){
+ const h=r.hourly,d=r.daily,byTime={};
+ h.time.forEach((v,k)=>byTime[Date.parse(v+'+09:00')]={code:h.weather_code?.[k],temp:h.temperature_2m?.[k],wind:h.wind_speed_10m?.[k],dir:h.wind_direction_10m?.[k],snow:h.snowfall[k],wet:h.precipitation?.[k],rain:h.rain?.[k]});
+ return {byTime,days:(d?.time||[]).map((date,k)=>({date,code:d.weather_code?.[k],lo:d.temperature_2m_min?.[k],hi:d.temperature_2m_max?.[k],snow:d.snowfall_sum?.[k]}))};
+}
+function wxLabel(code){
+ return code==null?'—':code<2?'☀ 晴れ':code===2?'🌤 晴れ時々曇り':code===3?'☁ 曇り':code<50?'霧':code>=95?'⚡ 雷雨':code>=71&&code<=77||code>=85?'❄ 雪':'☂ 雨';
+}
+const wxAt=(i,t=intervals().hour)=>nightData.get(i)?.wx?.byTime[t],
+ wxNum=(n,u='')=>Number.isFinite(n)?Math.round(n)+u:'—',
+ wxSnow=n=>n==null?'—':n>0&&n<0.1?'<0.1':String(Math.round(n*10)/10),
+ wxDir=n=>n==null?'':['北','北東','東','南東','南','南西','西','北西'][Math.round(n/45)%8],
+ wxMini=i=>'<span class="wxMini" data-wx="'+i+'">'+wxBrief(i)+'</span>';
+function wxBrief(i){
+ const a=wxAt(i);
+ return a?wxLabel(a.code).split(' ')[0]+wxNum(a.temp,'°'):nightData.get(i)?.error?'天気 —':'…';
+}
+function wxDetail(i){
+ const r=nightData.get(i),t=intervals().hour;
+ if(!r?.wx||!wxAt(i,t))return r?.pending?'天気予報を取得中…':'天気予報を取得できません　<button onclick="getNights([selected],true)">再試行</button>';
+ const hours=Array.from({length:24},(_,k)=>t+(k+1)*HOUR);
+ let phase='',shift='',ice='',blow='',wind='';
+ const cells=hours.map(time=>{
+  const a=wxAt(i,time)||{}, h=jtime(time).slice(6,8)+'時',next=a.snow>0?'雪':a.rain>0?'雨':'';
+  if(next&&phase&&next!==phase&&!shift)shift=h+'ごろ '+phase+'→'+next;
+  if(next)phase=next;
+  if(!ice&&a.temp!=null&&a.temp<=0&&a.wet>0)ice=h+' 路面凍結に注意';
+  if(!blow&&a.wind>=8&&a.snow>0)blow=h+' 吹雪に注意';
+  if(!wind&&a.wind>=8)wind=h+' 風 '+wxNum(a.wind,'m/s');
+  return '<div><small>'+h+'</small><span title="'+wxLabel(a.code)+'">'+wxLabel(a.code).split(' ')[0]+'</span><b>'+wxNum(a.temp,'°')+'</b><em>'+wxSnow(a.snow)+'</em><small>'+wxDir(a.dir)+wxNum(a.wind)+'</small></div>';
+ }).join('');
+ const days=r.wx.days.filter(a=>a.date>=new Date(t+32400000).toISOString().slice(0,10)).slice(0,7).map(a=>'<div><b>'+a.date.slice(5).replace("-","/")+'</b><span>'+wxLabel(a.code)+'</span><span>'+wxNum(a.lo,'°')+' / '+wxNum(a.hi,'°')+'</span><em>'+wxSnow(a.snow)+'</em></div>').join('');
+ const notes=[shift,ice,blow||(isS(i)?wind:'')].filter(Boolean);
+ return '<div class="line"><b>24時間の天気</b><small>'+jtime(t).slice(6)+' '+wxLabel(wxAt(i,t).code)+' '+wxNum(wxAt(i,t).temp,'℃')+'</small></div>'+
+ '<div class="wxHours"><div class="wxUnits"><small>時刻</small><span>天気</span><b>℃</b><em>雪 cm</em><small>風 m/s</small></div>'+cells+'</div>'+
+ (notes.length?'<details class="wxWarn"><summary>'+notes.join(' ・ ')+'</summary>最初の該当時刻を表示。気温0℃以下で降水、または降雪時に風速8m/s以上を目安にした参考表示です。実際の路面や視界は未確認です。</details>':'')+
+ '<details class="wxWeek"><summary>週間予報　今日から7日間</summary><div><span>日付</span><span>天気</span><span>最低 / 最高</span><span>雪 cm</span></div>'+days+'</details>'+
+ '<small>雪は直前1時間、週間は1日の降雪量。'+(isS(i)?'スキー場周辺の予報で山頂とは異なります。':'')+'<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> 気象庁モデル・'+jtime(r.stamp).slice(6)+'取得</small>';
+}
+function wxRefresh(render){
+ const el=$('wxBox'),same=$('panel').dataset.plotId===selected;
+ const pos=same&&el?.querySelector('.wxHours')?.scrollLeft,opened=same&&Array.from(el?.querySelectorAll('details[open]')||[],d=>d.className);
+ render();
+ const box=$('wxBox');
+ if(box){
+  box.innerHTML=wxDetail(selected);
+  if(pos&&box.querySelector('.wxHours'))box.querySelector('.wxHours').scrollLeft=pos;
+  if(opened)for(const k of opened)if(box.querySelector('.'+k))box.querySelector('.'+k).open=true;
+ }
+}
+function weatherMap(mode){
+ wxMode=mode;
+ $('snowUI').hidden=!!mode;$('weatherUI').hidden=!mode;
+ $('metric').hidden=$('skiToggle').hidden=!!mode;
+ if(!mode)return;
+ stop();
+ for(const el of document.querySelectorAll('[data-wmode]'))el.classList.toggle('on',+el.dataset.wmode===mode);
+ getNights([...wxCities,...fav,selected]);draw();
+}
+function openWeather(){
+ if(tab!==0)go(0);
+ wxOffset=0;$('wxRange').value=0;
+ m=0;index=end;update();weatherMap(1);rememberSheet();
+}
+function drawWeather(c,proj,left,topY){
+ const t=intervals().hour+wxOffset*HOUR, list=[...new Set([selected,...fav,...wxCities])],placed=[];
+ $('wxClock').textContent=jtime(t);
+ let missing=0,loading=false;
+ c.save();c.font='bold 11px sans-serif';c.textBaseline='middle';c.textAlign='center';
+ for(const i of list){
+  const a=wxAt(i,t);
+  if(!a){missing++;loading||=!!nightData.get(i)?.pending;continue}
+  const [x,y]=proj(site(i).slice(2)),txt=wxMode===1?wxLabel(a.code).split(' ').pop().replace('晴れ時々曇り','晴曇'):wxMode===2?wxNum(a.temp,'°'):wxDir(a.dir)+wxNum(a.wind);
+  const w=Math.ceil(c.measureText(txt).width/2)+6;
+  if(x<left+w||x>W-w||y<topY-8||y>document.querySelector('.time').offsetTop-11||placed.some(([u,v,r])=>Math.abs(u-x)<r+w+2&&Math.abs(v-y)<23))continue;
+  placed.push([x,y,w]);hits.push([x,y,i,w]);
+  c.fillStyle=wxMode===1?({雪:'#acf0ff',晴れ:'#ffda88',雨:'#8dbaff'}[txt]||'#d6e1ee'):wxMode===2?(a.temp<=0?'#91d6ff':a.temp<10?'#93eedb':'#ffd493'):a.wind>=8?'#ffd493':'#b2ebef';
+  c.beginPath();c.roundRect(x-w,y-10,w*2,20,6);c.fill();c.fillStyle='#071d35';c.fillText(txt,x,y+1);
+ }
+ c.restore();
+ $('wxInfo').textContent='代表地点・お気に入り '+(loading?'取得中…':missing?missing+'地点未取得':'タップで詳細');
+ $('wxRetry').hidden=loading||!missing;
+}
 
 window.onresize = resize;
 resize();
@@ -2074,7 +2197,7 @@ function validFrame(frame) {
        frame[i].every(v=>v===null || Number.isFinite(v)));
 }
 async function request(url,as="text"){
-  const ctrl=new AbortController(), timeout=setTimeout(()=>ctrl.abort(),12000);
+  const ctrl=new AbortController(), timeout=setTimeout(()=>ctrl.abort(),url.includes("open-meteo.com")?22000:12000);
   try {
     const r=await fetch(url,{cache:"no-store",signal:ctrl.signal,credentials:"omit"});
     if(!r.ok)throw Error("HTTP "+r.status);
