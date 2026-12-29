@@ -1283,13 +1283,51 @@ function update() {
   panel();
   draw();
 }
+// Keep one mobile history entry for the open sheet. Switching sites replaces it.
+let closingSheet=false, restoringSheet=false;
+function rememberSheet(){
+ if(restoringSheet||closingSheet||!mob())return;
+ const state={snowSheet:true,tab,selected,m,lead,area:$("area").value,cam:[...cam],z,rot,three,skiOn};
+ if(history.state?.snowSheet)history.replaceState(state,"");
+ else history.pushState(state,"");
+}
+function restoreSheet(state){
+ restoringSheet=true;
+ try{
+  stop();
+  if(state?.snowSheet){
+   ({tab,selected,m,lead,cam,z,rot,three,skiOn}=state);
+   $("area").value=state.area;index=end;
+   update();expand();
+  }else{
+   m=0;index=end;lead=6;three=true;currentZone="";riskFilter="";
+   selected=fav[0]||"54836";
+   go(0);
+   $("side").scrollTop=0;
+   if($("favCards"))$("favCards").scrollLeft=0;
+  }
+ }finally{restoringSheet=false}
+}
+window.addEventListener("popstate",e=>{
+ if(closingSheet){
+  closingSheet=false;
+  if($("side").classList.contains("open"))rememberSheet();
+  return;
+ }
+ restoreSheet(e.state);
+});
 function expand() {
+  rememberSheet();
   $("side").classList.add("open");prepareSnow();
   $("side").scrollTop = 0;
   if(savedMap()||tab===5) draw();
 }
 function collapse() {
   $("side").classList.remove("open");
+  if(!restoringSheet&&!closingSheet&&history.state?.snowSheet){
+    closingSheet=true;
+    history.back();
+  }
   if(savedMap()||tab===5) draw();
 }
 function go(k) {
@@ -1528,6 +1566,7 @@ function findSite() {
 }
 // Add the newest release first. Application versions are separate from observation timestamps.
 const releases=[
+  ["2.2.1","2026/12/29","スマホの戻る操作で地点詳細や各タブから全国の3D地図とお気に入りに戻れるようにしました。"],
   ["2.2.0","2026/12/29","観測から12時間先までの推定積雪深を点線で表示。発表直後の大雪の見通しが取得失敗になる不具合を修正。"],
   ["2.1.1","2026/12/27","地点名の下に現在の積雪、次に3・6時間先の予想積雪深を表示。夜間の降雪予想と時間別の詳細をその下に移動。"],
   ["2.1.0","2026/12/27","12時間降雪予想と除雪後から朝までの降雪量を追加。時間設定を端末に保存し、お気に入りにも夜間予想を表示。"],
@@ -2153,6 +2192,7 @@ async function refresh(manual=false){
   }
 }
 restore();
+if(history.state?.snowSheet)restoreSheet(history.state);
 $("syncNow").onclick=()=>refresh(true);
 refresh();
 setInterval(()=>{if(!document.hidden)refresh()},HOUR);
