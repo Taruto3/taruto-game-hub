@@ -129,7 +129,61 @@ body.wide #readings{display:none}
 #updateLink{font-size:12px;padding:7px 8px;background:#b6f2df;color:#10233a}
 #moonAlt{font-size:16px}
 @media(max-width:420px){#track button{font-size:12px;padding:9px 5px}#readings #sitePick{max-width:55%}#readings #track{gap:4px}#readings #track button{padding:8px 5px}}
-</style><canvas id="stars"></canvas><main><header><strong><i></i>LUNA</strong><nav><button class="active">月を観測</button><button>軌道を見る</button><button>日食・月食</button><button>季節の実験</button><button>地上観測</button><button>3D宇宙</button><button>月の比較</button><button>天体予定</button></nav><div class="appbar"><button id="installLuna">インストール</button><button id="mode">◷　現在に戻る</button></div></header>
+.view{min-width:0}
+.panel{padding:9px 11px 5px;border-radius:16px;margin:9px 0 12px;min-width:0;text-align:left;background:#10172beb}
+.panel .tabs{display:grid;grid-template-columns:minmax(0,1fr) minmax(78px,26%);gap:7px}
+.panel .date{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-start}
+.panel #when{min-width:0;max-width:none;width:0;flex:1;font-size:14px;padding:7px 4px;height:38px}
+.panel .date small{font-size:11px;white-space:nowrap}
+.panel #mode{font-size:13px;padding:6px 10px;height:38px;background:#232943;border:1px solid #8c93c24d;color:#d7d3ff;white-space:nowrap;border-radius:10px}
+.panel #mode:hover,.panel #mode:active{background:#413e72}
+.panel .play{display:grid;grid-template-columns:repeat(3,38px) minmax(0,1fr);gap:5px;min-width:0}
+.panel .play button,.panel select{width:100%;min-width:0;height:38px;font-size:13px;padding:4px}
+.panel .play button{font-size:15px}
+.panel #rail{height:55px}
+@media(max-width:390px){
+ .panel{padding:7px 7px 3px}
+ .panel .date{gap:4px}
+ .panel #mode{font-size:12px;padding:5px 7px}
+ .panel #when{font-size:13px}
+ .panel .tabs{gap:6px}
+ .panel .play{grid-template-columns:repeat(3,35px) minmax(0,1fr);gap:4px}
+ .panel select{font-size:12px;padding:3px}
+}
+@media(max-width:350px){.panel .date small{display:none}.panel .play{grid-template-columns:repeat(3,31px) minmax(0,1fr)}.panel .tabs{grid-template-columns:1fr 73px}.panel select{font-size:11px}}
+@media(min-width:761px){
+ #scene,#explore:not([hidden]){align-items:start;min-height:0}
+ #sky,#scope{height:clamp(260px,calc(100dvh - 340px),590px)}
+}
+@media(max-width:760px){
+ body:not(.wide) #scope,body.triad #sky{height:clamp(184px,min(38dvh,100dvh - 367px),390px)}
+ #note{margin:6px 0}
+}
+body.wide #explore:not([hidden]){display:block}
+body.wide #scope{height:calc(100dvh - 238px)}
+body.wide .panel{max-width:680px;margin:6px auto 0}
+@media(orientation:landscape) and (max-height:560px) and (min-width:550px){
+ main{width:96%}
+ header{padding:5px 0;gap:4px}
+ header strong{font-size:15px}
+ header i{width:19px;height:19px}
+ #installLuna{padding:4px 7px}
+ header nav{grid-template-columns:repeat(8,1fr);gap:1px}
+ header nav button{font-size:11px;padding:6px 0}
+ #scene:not([hidden]),#explore:not([hidden]){display:block;margin:4px 0}
+ #scene .view,#explore figure{display:grid;grid-template-columns:minmax(0,1fr) minmax(303px,43%);align-items:center;column-gap:10px}
+ #scene #sky,body:not(.wide) #explore #scope{height:clamp(168px,calc(100dvh - 110px),420px)}
+ .caption,#note{grid-column:1;line-height:1.3;font-size:10px;letter-spacing:0;margin:2px 0}
+ .panel{grid-column:2;grid-row:1/3;margin:0;padding:7px 6px 3px}
+ .panel #when{font-size:12px}
+ .panel .date small{display:none}
+ .panel .play{grid-template-columns:repeat(3,33px) minmax(0,1fr)}
+ .panel select{font-size:12px;padding:2px}
+ #expandView{right:calc(max(303px,43%) + 16px);top:4px}
+ body.wide #explore #scope{height:calc(100dvh - 56px)}
+ #readings,aside,#lab{margin-top:9px}
+}
+</style><canvas id="stars"></canvas><main><header><strong><i></i>LUNA</strong><nav><button class="active">月を観測</button><button>軌道を見る</button><button>日食・月食</button><button>季節の実験</button><button>地上観測</button><button>3D宇宙</button><button>月の比較</button><button>天体予定</button></nav><div class="appbar"><button id="installLuna">インストール</button></div></header>
 <div id="scene"><div class="view"><canvas id="sky"></canvas><div class="caption" id="cap"></div></div><aside><div class="eyebrow" id="tag"></div><h1 id="title1"></h1><div class="metrics" id="met"></div><label>地球と月の距離</label><div class="row"><span id="distance"></span><span id="diff"></span></div><canvas id="chart"></canvas><div id="extra"></div></aside><section id="lab" hidden>
 <div class="row"><h2>地軸の傾き <output id="angleVal"></output></h2><select id="place" aria-label="観測地点"><option value="35.58">川崎（北緯35.6°）</option><option value="43.06">札幌（北緯43.1°）</option><option value="26.21">那覇（北緯26.2°）</option><option value="0">赤道（0°）</option><option value="-33.87">シドニー（南緯33.9°）</option><option value="69.65">トロムソ（北緯69.7°）</option><option value="-77.85">南極・マクマード（南緯77.9°）</option></select></div>
 <input type="range" min="0" max="90" step="0.1" value="23.4" id="tilt" aria-label="地軸の傾き">
@@ -143,8 +197,8 @@ body.wide #readings{display:none}
 </section>
 </div>
 <section id="explore" hidden><figure><canvas id="scope" aria-label="天体シミュレーション"></canvas><button id="expandView">拡大</button><figcaption id="note"></figcaption></figure><div id="readings"></div></section>
-<div class="panel"><div class="tabs"><div class="date"><input id="when" type="datetime-local" min="1900-01-01T00:00" max="2100-12-31T23:59" aria-label="観測日時"><small>日本時間</small></div>
-<div class="play"><button id="back" aria-label="戻る">◀Ⅰ</button><button class="primary" id="go" aria-label="再生・停止">▶</button><button id="next" aria-label="進む">Ⅰ▶</button><select id="speed" aria-label="再生速度"></select></div><select id="span" aria-label="時間軸の幅"><option value=".25">6時間</option><option value="2">2日間</option><option selected value="30">30日間</option><option value="365">1年間</option></select></div><canvas id="rail" aria-label="左右にドラッグして観測日時を変更"></canvas></div>
+<div class="panel"><div class="tabs"><div class="date"><input id="when" type="datetime-local" min="1900-01-01T00:00" max="2100-12-31T23:59" aria-label="観測日時（日本時間）"><small>JST</small><button id="mode">現在に戻る</button></div>
+<div class="play"><button id="back" aria-label="戻る">◀Ⅰ</button><button class="primary" id="go" aria-label="再生・停止">▶</button><button id="next" aria-label="進む">Ⅰ▶</button><select id="speed" aria-label="再生速度"></select></div><select id="span" aria-label="時間軸の幅"><option value="0.25">6時間</option><option value="2">2日間</option><option selected value="30">30日間</option><option value="365">1年間</option></select></div><canvas id="rail" aria-label="左右にドラッグして観測日時を変更"></canvas></div>
 <div id="upcomingMoon"></div>
 <footer><small>1900 – 2100　·　JST</small><button id="releaseBtn"></button><button id="about">ⓘ 計算と表示について</button></footer></main>
 <dialog id="dlg"><div class="row"><h2 id="heading"></h2><button onclick="dlg.close()">閉じる</button></div><div id="content"></div></dialog>
@@ -1073,14 +1127,19 @@ function eventsOpen(index=+fmt(t).slice(0,4)*12+(+fmt(t).slice(5,7))-1,filter=0)
  }})
 }
 
+const timePanel=document.querySelector('.panel')
+const timeHosts=[document.querySelector('#scene .view'),document.querySelector('#explore figure')]
 function draw(){
+ const host=timeHosts[tab>=4?1:0]
+ if(timePanel.parentNode!==host)host.append(timePanel)
  by('scene').hidden=tab>=4
  by('explore').hidden=tab<4
- if(tab>=4){if(document.activeElement!==when)when.value=fmt(t);ticks();enhanced();return}
+
  document.body.classList.toggle('triad',tab===1&&orbitalMode!==3);document.body.classList.toggle('eclipse',tab===2);
 document.querySelector('aside').hidden=tab===3
 lab.hidden=tab!==3
 document.body.classList.toggle('experiment',tab===3)
+ if(tab>=4){if(document.activeElement!==when)when.value=fmt(t);ticks();enhanced();return}
 if(tab===3){if(document.activeElement!==when)when.value=fmt(t);ticks();seasonDraw();return}
 let date=new Date(t),moon=A.EclipticGeoMoon(date),sun=A.SunPosition(date),lib=A.Libration(date),d=lib.dist_km,ph=A.MoonPhase(date),lit=A.Illumination('Moon',date),delta=d-dist(t-D),age=(t-A.SearchMoonPhase(0,date,-30.5).date)/D
 if(document.activeElement!==when)when.value=fmt(t)
@@ -1175,6 +1234,7 @@ if(location.hash==='#seasons'){setTab(3);draw()}
 if(location.hash==='#events')eventsOpen();if(location.hash==='#eclipses')list();if(location.hash==='#moons')calendarOpen()
 </script><script>
 const releases=[
+ ['2.0.1','2026/12/30','天体の図のすぐ下に時間スライダーを移し、日時の横に「現在に戻る」を配置しました。スマホの横画面は図と操作を左右に並べ、拡大表示でも時間を動かせます。日食・月食で6時間の目盛りが空になる不具合も修正しました。'],
  ['2.0.0','2026/12/30','地上観測と月・太陽の出入り、視点を回せる3D宇宙、満月の大きさ比較、天体カレンダーを追加しました。皆既日食時のコロナを模式表示し、起動中の新版のお知らせにも対応しました。'],
  ['1.0.0','2026/12/27','画面下に版数を表示。ここから更新履歴と最新版を確認できます。'],
  [null,'2026/12/27','日時・再生ボタン・スライダーを距離グラフの下に移し、その下に「次の満月」を配置しました。'],
