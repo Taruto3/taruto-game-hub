@@ -1598,6 +1598,7 @@ function findSite() {
 }
 // Add the newest release first. Application versions are separate from observation timestamps.
 const releases=[
+  ["2.3.1","2026/12/29","天気マークを晴れはオレンジ、雨は青、雪は水色に変更しました。"],
   ["2.3.0","2026/12/29","地点とスキー場に24時間・週間天気予報、お気に入りに天気と気温、地図に代表地点の天気・気温・風の予想を追加しました。"],
   ["2.2.1","2026/12/29","スマホの戻る操作で地点詳細や各タブから全国の3D地図とお気に入りに戻れるようにしました。"],
   ["2.2.0","2026/12/29","観測から12時間先までの推定積雪深を点線で表示。発表直後の大雪の見通しが取得失敗になる不具合を修正。"],
@@ -2043,7 +2044,7 @@ function nightSummary(i){
 }
 function paintNight(){
  wxRefresh(()=>{});
- for(const el of document.querySelectorAll('[data-wx]'))el.textContent=wxBrief(el.dataset.wx);
+ for(const el of document.querySelectorAll('[data-wx]'))el.innerHTML=wxBrief(el.dataset.wx);
  if(wxMode)draw();
  const box=$("panel").querySelector(".estimate");
  if(box&&nightData.has(selected)){
@@ -2104,6 +2105,12 @@ function decodeWeather(r){
  h.time.forEach((v,k)=>byTime[Date.parse(v+'+09:00')]={code:h.weather_code?.[k],temp:h.temperature_2m?.[k],wind:h.wind_speed_10m?.[k],dir:h.wind_direction_10m?.[k],snow:h.snowfall[k],wet:h.precipitation?.[k],rain:h.rain?.[k]});
  return {byTime,days:(d?.time||[]).map((date,k)=>({date,code:d.weather_code?.[k],lo:d.temperature_2m_min?.[k],hi:d.temperature_2m_max?.[k],snow:d.snowfall_sum?.[k]}))};
 }
+function wxIcon(code,full=false){
+ const [mark,...words]=wxLabel(code).split(' ');
+ const color={'☀':'#ff9d32','☂':'#459aff','❄':'#91e2ff','🌤':'#ffba55','☁':'#cedae8','⚡':'#ffce52'}[mark];
+ if(!color)return mark;
+ return '<i style="font-style:normal;color:'+color+'">'+mark+'︎</i>'+(full?' '+words.join(' '):'');
+}
 function wxLabel(code){
  return code==null?'—':code<2?'☀ 晴れ':code===2?'🌤 晴れ時々曇り':code===3?'☁ 曇り':code<50?'霧':code>=95?'⚡ 雷雨':code>=71&&code<=77||code>=85?'❄ 雪':'☂ 雨';
 }
@@ -2114,7 +2121,7 @@ const wxAt=(i,t=intervals().hour)=>nightData.get(i)?.wx?.byTime[t],
  wxMini=i=>'<span class="wxMini" data-wx="'+i+'">'+wxBrief(i)+'</span>';
 function wxBrief(i){
  const a=wxAt(i);
- return a?wxLabel(a.code).split(' ')[0]+wxNum(a.temp,'°'):nightData.get(i)?.error?'天気 —':'…';
+ return a?wxIcon(a.code)+wxNum(a.temp,'°'):nightData.get(i)?.error?'天気 —':'…';
 }
 function wxDetail(i){
  const r=nightData.get(i),t=intervals().hour;
@@ -2128,11 +2135,11 @@ function wxDetail(i){
   if(!ice&&a.temp!=null&&a.temp<=0&&a.wet>0)ice=h+' 路面凍結に注意';
   if(!blow&&a.wind>=8&&a.snow>0)blow=h+' 吹雪に注意';
   if(!wind&&a.wind>=8)wind=h+' 風 '+wxNum(a.wind,'m/s');
-  return '<div><small>'+h+'</small><span title="'+wxLabel(a.code)+'">'+wxLabel(a.code).split(' ')[0]+'</span><b>'+wxNum(a.temp,'°')+'</b><em>'+wxSnow(a.snow)+'</em><small>'+wxDir(a.dir)+wxNum(a.wind)+'</small></div>';
+  return '<div><small>'+h+'</small><span title="'+wxLabel(a.code)+'">'+wxIcon(a.code)+'</span><b>'+wxNum(a.temp,'°')+'</b><em>'+wxSnow(a.snow)+'</em><small>'+wxDir(a.dir)+wxNum(a.wind)+'</small></div>';
  }).join('');
- const days=r.wx.days.filter(a=>a.date>=new Date(t+32400000).toISOString().slice(0,10)).slice(0,7).map(a=>'<div><b>'+a.date.slice(5).replace("-","/")+'</b><span>'+wxLabel(a.code)+'</span><span>'+wxNum(a.lo,'°')+' / '+wxNum(a.hi,'°')+'</span><em>'+wxSnow(a.snow)+'</em></div>').join('');
+ const days=r.wx.days.filter(a=>a.date>=new Date(t+32400000).toISOString().slice(0,10)).slice(0,7).map(a=>'<div><b>'+a.date.slice(5).replace("-","/")+'</b><span>'+wxIcon(a.code,true)+'</span><span>'+wxNum(a.lo,'°')+' / '+wxNum(a.hi,'°')+'</span><em>'+wxSnow(a.snow)+'</em></div>').join('');
  const notes=[shift,ice,blow||(isS(i)?wind:'')].filter(Boolean);
- return '<div class="line"><b>24時間の天気</b><small>'+jtime(t).slice(6)+' '+wxLabel(wxAt(i,t).code)+' '+wxNum(wxAt(i,t).temp,'℃')+'</small></div>'+
+ return '<div class="line"><b>24時間の天気</b><small>'+jtime(t).slice(6)+' '+wxIcon(wxAt(i,t).code,true)+' '+wxNum(wxAt(i,t).temp,'℃')+'</small></div>'+
  '<div class="wxHours"><div class="wxUnits"><small>時刻</small><span>天気</span><b>℃</b><em>雪 cm</em><small>風 m/s</small></div>'+cells+'</div>'+
  (notes.length?'<details class="wxWarn"><summary>'+notes.join(' ・ ')+'</summary>最初の該当時刻を表示。気温0℃以下で降水、または降雪時に風速8m/s以上を目安にした参考表示です。実際の路面や視界は未確認です。</details>':'')+
  '<details class="wxWeek"><summary>週間予報　今日から7日間</summary><div><span>日付</span><span>天気</span><span>最低 / 最高</span><span>雪 cm</span></div>'+days+'</details>'+
