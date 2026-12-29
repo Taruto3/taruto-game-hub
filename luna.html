@@ -237,6 +237,16 @@ body.compare #expandView{right:8px}
 .moonTiles{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:901px){body.compare #explore figure{position:sticky;top:16px}}
 @media(max-width:360px){#suite button,#suite select,#readings .railBtns button{font-size:12px}}
+#airModes,.skyOptions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+#airModes{background:#141c34;border-radius:12px;padding:3px}
+#readings #airModes button{border:0;padding:8px 1px}
+#airModes button:not(.active){background:transparent;color:#ced7eb}
+.skyOptions select,#readings .skyOptions button{font-size:13px;min-width:0;padding:9px 5px;text-align:center}
+#playFull{background:#37315e;color:#ebe4ff}
+#airMsg:empty{display:none}
+#readings #airMsg{color:#a8e6d8}
+#airUI{margin:8px 0}
+@media(max-width:360px){#readings .skyOptions button,.skyOptions select{font-size:12px}}
 </style><canvas id="stars"></canvas><main><header><strong><i></i>LUNA</strong><nav><button class="active">月を観測</button><button>軌道を見る</button><button>日食・月食</button><button>季節の実験</button><button>地上観測</button><button>3D宇宙</button><button>月の比較</button><button>天体予定</button></nav><div class="appbar"><button id="installLuna">インストール</button></div></header>
 <div id="scene"><div class="view"><canvas id="sky"></canvas><div class="caption" id="cap"></div></div><aside><div class="eyebrow" id="tag"></div><h1 id="title1"></h1><div class="metrics" id="met"></div><label>地球と月の距離</label><div class="row"><span id="distance"></span><span id="diff"></span></div><canvas id="chart"></canvas><div id="extra"></div></aside><section id="lab" hidden>
 <div class="row"><h2>地軸の傾き <output id="angleVal"></output></h2><select id="place" aria-label="観測地点"><option value="35.58">川崎（北緯35.6°）</option><option value="43.06">札幌（北緯43.1°）</option><option value="26.21">那覇（北緯26.2°）</option><option value="0">赤道（0°）</option><option value="-33.87">シドニー（南緯33.9°）</option><option value="69.65">トロムソ（北緯69.7°）</option><option value="-77.85">南極・マクマード（南緯77.9°）</option></select></div>
@@ -891,15 +901,15 @@ let w=el.clientWidth,h=el.clientHeight,s=Math.min(2,devicePixelRatio);el.width=w
 function starsDraw(){let [c,w,h]=canvas(stars),a=345;let rand=()=>((a=a*16807%2147483647)/2147483647);for(let i=0;i<w*h/620;i++){c.fillStyle='rgba(210,224,255,'+rand()*.78+')';c.beginPath();c.arc(rand()*w,rand()*h,rand()**5*1.25+.22,0,7);c.fill()}}
 const tex={}
 for(let name of ['moon','earth']){let img=new Image();img.onload=()=>{let f=document.createElement('canvas');f.width=1024;f.height=512;let c=f.getContext('2d');c.drawImage(img,0,0,1024,512);tex[name]=c.getImageData(0,0,1024,512).data;draw()};img.src=maps[name]}
-function ball(c,x,y,r,name,lon,lat,sx,sy,sz,shadow){
+function ball(c,x,y,r,name,lon,lat,sx,sy,sz,shadow,tint){
 let n=Math.min(run||dragging?320:820,Math.ceil(4*r)),f=document.createElement('canvas');f.width=f.height=n;let ctx=f.getContext('2d'),p=ctx.createImageData(n,n),m=tex[name],a=Math.cos(lat*R),b=Math.sin(lat*R)
 if(!m)return
 for(let j=0;j<n;j++)for(let i=0;i<n;i++){
 let X=(2*i+1)/n-1,Y=1-(2*j+1)/n,Z=1-X*X-Y*Y;if(Z<=0)continue;Z=Math.sqrt(Z)
 let k=4*((Math.floor((.5-Math.asin(Y*a+Z*b)/Math.PI)*512)*1024)+Math.floor(wrap(180+lon+Math.atan2(X,Z*a-Y*b)/R)*1024/360)),q=(j*n+i)*4,L=Math.max(0,sx*X+sy*Y+sz*Z),v=.085+Math.pow(L,.47)*(name=='moon'?1.27:1.21),e=0
 if(shadow){let d=Math.hypot(X-shadow.x,Y-shadow.y)-shadow.r;e=Math.min(1,Math.max(0,(.32-d)/.64));v*=1-.94*Math.min(1,Math.max(0,(1.8-d)/2.15))}
-for(let l=0;l<3;l++)p.data[q+l]=m[k+l]*(v+[.61,.145,.045][l]*e)+[4,6,12][l];p.data[q+3]=255}
-ctx.putImageData(p,0,0);c.drawImage(f,x-r,y-r,2*r,2*r)}
+for(let l=0;l<3;l++)p.data[q+l]=(m[k+l]*(v+[.61,.145,.045][l]*e)+[4,6,12][l])*(tint?tint[l]:1);p.data[q+3]=255}
+ctx.putImageData(p,0,0);c.drawImage(f,x-r,y-r,2*r,2*r);if(tint){c.globalCompositeOperation="screen";c.globalAlpha=.38;c.drawImage(f,x-r,y-r,2*r,2*r)}}
 function disk(c,x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
 function halo(c,x,y,r,col){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'transparent');disk(c,x,y,r,g)}
 function metric(a,b,u){return '<div><label>'+a+'</label><div class="num">'+b+'<em>'+u+'</em></div></div>'}
@@ -927,7 +937,8 @@ function enhanced(){
  if(activeView!==tab){
   activeView=tab;dayKey=''
   if(tab===4){
-   info.innerHTML='<div class="eyebrow">LOCAL SKY</div><div class="row"><h2 id="skyTitle"></h2><button id="sitePick" onclick="mapPicker(()=>{})"></button></div><div class="facts">'+field('月の方位','moonAz')+field('月の高度','moonAlt')+'</div><div class="row" id="track"></div><div class="facts" id="riseSet"></div><div class="dim" id="skySun"></div>'
+   info.innerHTML='<div class="eyebrow">LOCAL SKY</div><div class="row"><h2 id="skyTitle"></h2><button id="sitePick" onclick="mapPicker(()=>{})"></button></div><div class="facts">'+field('月の方位','moonAz')+field('月の見かけの高度','moonAlt')+'</div><div id="airUI"></div><div class="row" id="track"></div><div class="facts" id="riseSet"></div><div class="dim" id="skySun"></div>'
+   setupSky()
    by('track').innerHTML=Object.entries(bodies).map(([k,v])=>'<button onclick="trackBody(\''+k+'\')">'+v+'</button>').join('')
   }
   if(tab===5){
@@ -955,17 +966,112 @@ function riseTable(){
  by('riseSet').innerHTML=times.join('')
 }
 const mix=(a,b,k)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join(',')+')'
+let eyeView=true,airLevel=1,landscape=0,moonRun=null
+const apparent=h=>h+A.Refraction('normal',h)
+function moonAir(h,sem){
+ const apparentAlt=apparent(h),a=Math.max(0,apparentAlt)
+ const mass=1/(Math.sin(a*R)+.50572*(a+6.07995)**-1.6364)
+ const excess=Math.max(0,mass-1)
+ const tint=[[.009,.029,.066],[.014,.045,.096],[.023,.067,.132]][airLevel].map(k=>Math.exp(-k*excess))
+ const flat=clamp((apparent(h+sem)-apparent(h-sem))/(2*sem),.75,1)
+ const illusion=eyeView?1+.55*Math.exp(-a/10):1
+ return {a:apparentAlt,tint,flat,illusion}
+}
+function changeSky(key,v){
+ if(key==='eye')eyeView=!!v
+ if(key==='air')airLevel=v
+ if(key==='land')landscape=v
+ draw()
+}
+function setupSky(){
+ const toolbar=by('airUI')
+ toolbar.innerHTML='<div id="airModes"><button onclick="changeSky(\'eye\',1)">肉眼イメージ</button><button onclick="changeSky(\'eye\',0)">カメラ視点</button></div><div class="skyOptions"><select aria-label="大気の透明度" id="clarity" onchange="changeSky(\'air\',+this.value)"><option>澄んだ空</option><option>標準の空</option><option>霞んだ空</option></select><select aria-label="地平線の背景" id="terrain" onchange="changeSky(\'land\',+this.value)"><option>街並み</option><option>山並み</option><option>水平線</option></select></div><div class="skyOptions"><button id="playArc" onclick="playMoon(false)">月の出から再生</button><button id="playFull" onclick="playMoon(true)">満月で再生</button></div><div id="airMsg" class="dim" role="status"></div>'
+ for(let el of [by('clarity'),by('terrain')])Array.from(el.options).forEach((o,i)=>o.value=i)
+ by('clarity').value=airLevel;by('terrain').value=landscape
+}
+function playMoon(full){
+ pause()
+ const start=Date.parse(fmt(t).slice(0,10)+'T00:00+09:00')
+ let from=start
+ if(full){
+  const event=A.SearchMoonPhase(180,new Date(start),32)
+  if(event)from=+event.date-12*H
+ }
+ const rise=A.SearchRiseSet('Moon',siteObs,1,new Date(Math.max(lo,from)),full?1.1:2)
+ const set=rise&&A.SearchRiseSet('Moon',siteObs,-1,rise,2)
+ if(!rise||!set||+rise.date>hi||+set.date>hi){
+  by('airMsg').textContent='この時期・地点では月の出から入りまで再生できません。日付や地点を変えてください。'
+  return
+ }
+ focusAz=null;focusBody='Moon';span.value='2';speed.value=60
+ t=+rise.date;moonRun={rise:t,set:+set.date}
+ by('airMsg').textContent='月の出 '+fmt(t).slice(5).replace('T',' ')+' → 入り '+fmt(moonRun.set).slice(5).replace('T',' ')+'（低空はゆっくり再生）'
+ draw();go.click()
+ document.querySelector('#explore').scrollIntoView({block:'start'})
+}
+function foreground(c,w,h,az,F,horizon,daylight,sun){
+ const unit=w/F,X=a=>w*.5+(wrap(a-az+180)-180)*unit
+ const alpha=clamp(1-daylight*1.6,0,1)
+ let base=c.createLinearGradient(0,horizon,0,h)
+ base.addColorStop(0,mix([23,39,68],[91,144,186],daylight));base.addColorStop(1,'#070e22')
+ c.fillStyle=base;c.fillRect(0,horizon,w,h-horizon)
+ let seed=77
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ if(landscape!==2){
+  for(let j=0;j<2;j++){
+   c.fillStyle=mix(j?[12,23,46]:[36,49,80],j?[52,86,107]:[92,133,165],daylight)
+   c.beginPath();c.moveTo(0,horizon+2)
+   for(let x=0;x<=w+1;x+=1){
+    const a=(az+(x-w/2)/unit)*R
+    let v=.033+.013*Math.cos(a*8+j)+.011*Math.cos(a*19-j)+.004*Math.sin(a*57)+.002*Math.cos(a*143)
+    c.lineTo(x,horizon-h*v*(landscape===1?1.2:.63)*(j?.66:1))
+   }
+   c.lineTo(w,horizon+1);c.fill()
+  }
+ }
+ if(landscape===0){
+  for(let j=0;j<2;j++){
+   for(let i=0;i<120;i++){
+    let x=X(3*i+j*1.5),bw=unit*(1.9+rand()*1.6),bh=h*(.016+rand()**2*.041+(i%14===0?.045:0))*(j?.7:1)
+    let roof=horizon-bh
+    c.fillStyle=mix(j?[8,14,30]:[23,33,54],j?[40,60,81]:[78,99,120],daylight)
+    c.fillRect(x,roof,bw,bh+2)
+    if(i%14===0){c.fillRect(x+bw*.42,roof-6,1,7);disk(c,x+bw*.42,roof-6,1,'#ff8174')}
+    c.globalAlpha=alpha
+    for(let a=1;a<bw-1;a+=3)for(let b=2;b<bh-1;b+=3){
+     let k=rand();if(k>.57){c.fillStyle=k>.78?'#ffcf8f':'#adc7ee';c.fillRect(x+a,roof+b,1.3,1)}
+    }
+    c.globalAlpha=1
+   }
+  }
+ }
+ if(landscape===2){
+  for(let i=0;i<250;i++){c.fillStyle='#e2edff27';c.fillRect(w*rand(),horizon+rand()*(h-horizon),rand()*16,1)}
+ }
+ c.fillStyle='#060b1bb0';c.fillRect(0,horizon+1,w,h-horizon)
+}
 function horizonSky(c,w,h){
  riseTable()
  const date=new Date(t),pos={}
  for(const k of Object.keys(bodies))pos[k]=direction(t,k)
  let sun=pos.Sun,m=pos.Moon,target=pos[focusBody],az=focusAz??target.azimuth
- const daylight=clamp((sun.altitude+11)/26,0,1),dusk=clamp(1-Math.abs(sun.altitude+2)/13,0,1)
+ const daylight=clamp((sun.altitude+12)/26,0,1),dusk=clamp(1-Math.abs(sun.altitude+2)/13,0,1)
+ const semi=Math.asin(1737.4/(A.Equator('Moon',date,siteObs,true,true).dist*AU))/R
+ const air=moonAir(m.altitude,semi)
+ pickActive('#airModes button',eyeView?0:1)
+ const zoomR=clamp(h*.092,17,48)*semi/.26*air.illusion
+ const lift=clamp(air.a/(semi*air.flat),-1,1)*zoomR*air.flat
+ const moonY=h*.84-(air.a<0?lift:lift*(1-clamp(air.a/90,0,1))+air.a*h*.0082)
  const horizon=h*.84,F=w>h*1.8?240:166,px=a=>w/2+(wrap(a-az+180)-180)*w/F,py=a=>horizon-a*h*.0082
  const g=c.createLinearGradient(0,0,0,horizon)
  g.addColorStop(0,mix([4,8,27],[21,91,166],daylight));g.addColorStop(.65,mix([19,29,65],[101,176,224],daylight))
  g.addColorStop(1,dusk>.01?mix([30+150*daylight,48+176*daylight,84+160*daylight],[255,146,94],dusk):mix([30,48,84],[180,224,244],daylight))
  c.fillStyle=g;c.fillRect(0,0,w,h)
+ if(dusk>0){
+  const ox=px(sun.azimuth),r=w*.74,glow=c.createRadialGradient(ox,horizon,0,ox,horizon,r)
+  glow.addColorStop(0,'#ffdb8d');glow.addColorStop(.33,'#fc8a69ad');glow.addColorStop(1,'#dc587800')
+  c.globalAlpha=dusk*.87;c.fillStyle=glow;c.fillRect(0,0,w,horizon);c.globalAlpha=1
+ }
  let seed=918,rand=()=>((seed=seed*16807%2147483647)/2147483647)
  c.save();c.beginPath();c.rect(0,0,w,horizon);c.clip()
  if(daylight<.6){
@@ -989,15 +1095,22 @@ function horizonSky(c,w,h){
  const label=(s,x,y)=>{c.shadowColor='#050919';c.shadowBlur=4;c.fillStyle='#fff';c.fillText(s,x,y);c.shadowBlur=0}
  for(const k of ['Venus','Jupiter','Saturn','Mars','Sun','Moon']){
   let p=pos[k],x=px(p.azimuth),y=py(p.altitude)
-  if(x<-25||x>w+25||p.altitude< (k==="Sun"?-.84:k==="Moon"?-.88:0))continue
+  if(x<-90||x>w+90||(k==='Moon'?apparent(m.altitude+semi)<0:p.altitude<(k==='Sun'?-.84:0)))continue
   if(k==='Sun'){halo(c,x,y,75,'#ffe396af');disk(c,x,y,15,'#fff5c1')}
   else if(k==='Moon'){
    const lib=A.Libration(date),lit=A.Illumination('Moon',date),a=(sun.azimuth-m.azimuth)*R,b=sun.altitude*R,f=m.altitude*R
    let dx=Math.cos(b)*Math.sin(a),dy=Math.sin(b)*Math.cos(f)-Math.cos(b)*Math.cos(a)*Math.sin(f)
    let q=Math.sin(lit.phase_angle*R)/(Math.hypot(dx,dy)||1)
-   c.globalAlpha=1-.28*daylight
-   ball(c,x,y,18*384400/lib.dist_km,'moon',lib.elon,lib.elat,dx*q,dy*q,Math.cos(lit.phase_angle*R))
-   c.globalAlpha=1
+   c.save()
+   c.translate(x,moonY);c.scale(1,air.flat)
+   c.globalCompositeOperation='screen'
+   let warmth=clamp(air.a/12,0,1)
+   c.globalAlpha=lit.phase_fraction*(1-daylight)*.55
+   halo(c,0,0,zoomR*1.7,warmth<.45?'#ff976c':'#e8edff')
+   c.globalAlpha=1-daylight*(.86-.29*lit.phase_fraction)
+   c.globalCompositeOperation='source-over'
+   ball(c,0,0,zoomR,'moon',lib.elon,lib.elat,dx*q,dy*q,Math.cos(lit.phase_angle*R),null,air.tint)
+   c.restore()
   }else{
    let color=k==='Mars'?'#ffb58b':'#ffefd6'
    halo(c,x,y,11,'#ffeab48c');disk(c,x,y,k==='Venus'?3:2.1,color)
@@ -1005,24 +1118,18 @@ function horizonSky(c,w,h){
   }
  }
  c.restore()
- c.fillStyle='#0a1022';c.fillRect(0,horizon,w,h-horizon)
- seed=947
- for(let i=0;i<360;i++){
-  let x=px(i),height=h*(.009+rand()**3*.04)
-  c.fillStyle='#1e2b47';c.fillRect(x,horizon-height,w/F+1,height)
-  if(rand()<.25){c.fillStyle='#ffd99c';c.fillRect(x,horizon-height*.65,1,1)}
- }
+ foreground(c,w,h,az,F,horizon,daylight,sun)
  c.fillStyle='#cbddff99';c.fillRect(0,horizon,w,1)
  for(let a=0;a<360;a+=5){let x=px(a);c.fillStyle='#bdd3ef77';c.fillRect(x,horizon,1,a%15?3:7)
   if(a%45===0){c.fillStyle='#e3eaff';c.fillText(azLabel(a),x,h-9)}}
  c.fillStyle='#b4ffe9';c.fillText('▴',w/2,horizon+11)
  by('sitePick').textContent='◎ '+siteLabel+' ›'
  by('moonAz').textContent=azLabel(m.azimuth)+' '+m.azimuth.toFixed(1)+'°'
- by('moonAlt').textContent=m.altitude.toFixed(1)+'°'+(m.altitude<0?'  地平線下':'')
+ by('moonAlt').textContent=air.a.toFixed(1)+'°'+(apparent(m.altitude+semi)<0?' 地平線下':'')
  by('skyTitle').textContent=focusAz===null?bodies[focusBody]+'を追尾中':azLabel(az)+' '+Math.round(az)%360+'°'
- by('skySun').textContent=(focusAz===null&&focusBody!=='Moon'?bodies[focusBody]+'　'+bearing(target)+'　':'')+'星は演出・天体は拡大表示。食は専用タブで観測。'
+ by('skySun').textContent=(focusAz===null&&focusBody!=='Moon'?bodies[focusBody]+'　'+bearing(target)+'　':'')+'月の視直径 '+(semi*120).toFixed(2)+'′　'+(eyeView?'低空の大きさは錯視の演出':'月は一定倍率で拡大')+'。星と風景は演出です。'
  Array.from(by('track').children).forEach((b,i)=>b.classList.toggle('active',focusAz===null&&Object.keys(bodies)[i]===focusBody))
- noteLine.textContent='左右にドラッグで方位を変更　·　点は1時間ごとの月の位置'
+ noteLine.textContent=(eyeView?'肉眼イメージ':'カメラ視点')+'　·　'+['澄んだ空','標準の空','霞んだ空'][airLevel]+'　·　月 '+air.a.toFixed(1)+'°'
 }
 let trails={}
 function space3(c,w,h){
@@ -1402,7 +1509,7 @@ events.sort((a,b)=>a.peak-b.peak);return events}
 function setTab(n){activeView=-1;
  if(n===6){chosenYear=+fmt(t).slice(0,4);compareKey='';overlay=false;suiteMode=0}
  if(n!==0)by('upcomingMoon').replaceChildren();if(n===1)orbitalMode=0;tab=n;document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',i===n));span.value=n===2?'0.25':n===1||n===3?'365':'30';speed.value=n===2?5:n===3?14400:1440;if(n===4){speed.value=60;span.value='2'}}
-function pause(){shadowEnd=null;run=false;go.textContent='▶'}
+function pause(){if(moonRun&&by('airMsg'))by('airMsg').textContent='';moonRun=null;shadowEnd=null;run=false;go.textContent='▶'}
 function jump(z){pause();t=Math.min(hi,Math.max(lo,z));draw()}
 document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{pause();if(i===2)list();else if(i===7)eventsOpen();else{setTab(i);draw()}})
 mode.onclick=()=>{if(tab===2)setTab(0);jump(Date.now())}
@@ -1411,7 +1518,10 @@ span.onchange=ticks
 for(let [v,s] of [[1,'1分'],[5,'5分'],[60,'1時間'],[360,'6時間'],[1440,'1日'],[14400,'10日'],[43200,'30日']])speed.add(new Option(s+' / 秒',v))
 speed.value=1440
 back.onclick=()=>jump(t-60000*speed.value);next.onclick=()=>jump(t+60000*speed.value)
-function loop(now){if(!run)return;let dt=now-prev;if(dt>40){prev=now;t=Math.min(hi,t+Math.min(dt,200)*60*speed.value);if(shadowEnd&&t>=shadowEnd){t=shadowEnd;pause()}if(t===hi)pause();draw()}requestAnimationFrame(loop)}
+function loop(now){if(!run)return;let dt=now-prev;if(dt>40){prev=now;const slow=moonRun?clamp((direction(t,'Moon').altitude+1)/9,.06,1):1
+ t=Math.min(hi,t+Math.min(dt,200)*60*speed.value*slow)
+ if(moonRun&&t>=moonRun.set){t=moonRun.set;pause();by('airMsg').textContent='月の入りまで再生しました。'}
+ if(shadowEnd&&t>=shadowEnd){t=shadowEnd;pause()}if(t===hi)pause();draw()}requestAnimationFrame(loop)}
 go.onclick=()=>{if(run){pause();draw()}else{run=true;go.textContent='Ⅱ';prev=performance.now();requestAnimationFrame(loop)}}
 for(let el of [rail,chart]){
 let start,origin
@@ -1421,7 +1531,7 @@ el.onlostpointercapture=()=>{dragging=false;draw()};el.onpointerup=e=>{if(Math.a
 }
 about.onclick=()=>{if(tab>=4){
  heading.textContent='計算と表示について'
- content.innerHTML='<p>'+({4:'観測地点での天体の方位と高度を計算します。北が0°、東が90°です。高度は大気差を含まない中心の値です。出入りは標準的な大気差と天体の縁を考慮するため、高度0°の時刻とは少しずれます。地形・天候・食による減光は含みません。日食や月食は専用タブでご覧ください。',5:'黄道面を基準に直交投影しています。軌道線は地球の約1年、月の約27日の位置をつないだものです。位置関係を見やすくするため距離と大きさは別々の倍率です。月面の向きは概略です。',6:'選択年の満月のうち地心距離が最小・最大のものを比較します。今日の月は選択年にかかわらず現在の月相です。夜景は35mm換算100mmの写真に月を合成したものです。記録室は日本時間1900〜2100年の計算値です。もしもの実験では天体の平均半径と中心間距離から角直径を求めています。<br><a style="color:#bcbeff" href="https://ssd.jpl.nasa.gov/planets/phys_par.html" target="_blank" rel="noopener">惑星データ NASA/JPL</a>'})[tab]+'</p><p>天体計算　Astronomy Engine ・ 日本時間</p>'
+ content.innerHTML='<p>'+({4:'観測地点での天体の方位と高度を計算します。北が0°、東が90°です。月の高度は標準大気による屈折を加えた中心の値です。月の上下の縁の屈折差で扁平化を表現し、晴天時の色と明るさは大気の通過量から近似しています。地形・実際の気象や食による減光は含みません。</p><p>月は空に対して拡大表示し、地平線付近では中心の描画位置も調整します。カメラ視点は観測地からの視直径に比例し、肉眼イメージは錯視を最大1.55倍で演出します。星は背景演出、線は月の実際の軌跡（点は1時間ごと）です。満月で再生すると、選択日以降の満月の瞬間に近い月の出から始まります。日食や月食は専用タブでご覧ください。',5:'黄道面を基準に直交投影しています。軌道線は地球の約1年、月の約27日の位置をつないだものです。位置関係を見やすくするため距離と大きさは別々の倍率です。月面の向きは概略です。',6:'選択年の満月のうち地心距離が最小・最大のものを比較します。今日の月は選択年にかかわらず現在の月相です。夜景は35mm換算100mmの写真に月を合成したものです。記録室は日本時間1900〜2100年の計算値です。もしもの実験では天体の平均半径と中心間距離から角直径を求めています。<br><a style="color:#bcbeff" href="https://ssd.jpl.nasa.gov/planets/phys_par.html" target="_blank" rel="noopener">惑星データ NASA/JPL</a>'})[tab]+'</p><p>天体計算　Astronomy Engine ・ 日本時間</p>'
  dlg.showModal();return
  }if(tab===1){heading.textContent='太陽・地球・月の角度';content.innerHTML='<p>地球の中心から見た太陽と月の方向の差（離角）です。太陽と同じ方向なら0°、直角なら90°、正反対なら180°です。</p><p>金色は太陽への方向、薄紫は月への方向です。公転図では黄道面に投影し、月までの距離を175倍にしています。月の軌道には傾きがあるため、図の角度と立体的に計算した数値には差が出ます。</p><p>「角度を拡大」は3天体を含む平面に正面から向かい、太陽を左に固定して実際の角度を描きます。月の距離は見やすく拡大しています。新月や満月でも月の黄緯によって0°や180°からずれます。</p><p>「実距離比」では距離を同じ倍率で投影します。天体の大きさはどの図でも強調し、円は平均距離の目安です。自転は別の視点で確認できます。</p>';dlg.showModal();return}if(tab===2){heading.textContent='観測地点と食の見方';content.innerHTML='<p>初期地点は武蔵小杉駅付近です。全時刻は日本時間です。方位角は北から東回り。高度は海抜0 mでの天体中心の幾何学的な値で、大気差や地形、天候を考慮しません。</p><p>日食は地点ごとの太陽と月の位置を計算し、天の北を上に表示。月食は黄道北を上にした地心からの近似図です。食の時刻・種類は月食全体のもので、見える段階は月の出入りで変わります。月食の開始・終了は半影食を含みます。</p><p>食の最大が地平線下の場合は時間を分割して観測可能な時刻を探します。ごく短い時間だけ見えるケースは見落とすことがあります。3Dの影は太陽と月の位置と半径に基づく近似で、金色の線は皆既・金環の境界の目安です。</p>';dlg.showModal();return}if(tab===3)return seasonInfo();heading.textContent='計算と表示について';content.innerHTML='<p>下の目盛りやグラフを左右にドラッグして移動。タップで指定位置へ。再生速度と同じ時間幅で前後にコマ送りできます。距離グラフは前後15日を1日刻みで描き、中央の点は選択時刻の値です。</p><p>地球と月の中心間距離・月齢・輝面比・軌道・食は Astronomy Engine 2.1.19 で計算。月齢は直前の新月からの経過日数。月相名は目安です。月面は黄道北を上にした近似図で、秤動を反映。地平線に対する傾きや大気差は再現しません。</p><p>軌道の円は平均距離のガイドです。地球の自転と昼夜は別視点で描いています。月食の影と色、太陽の光彩は近似です。日食は特定の観測地点からの見え方で、選択中はその地点に固定。将来の時刻には地球の自転の予測誤差があります。</p><small>Textures: three.js examples / planets · Astronomy Engine © Don Cross (MIT)</small>';dlg.showModal()}
 if(['#ground','#space','#compare'].includes(location.hash))setTab(4+['#ground','#space','#compare'].indexOf(location.hash))
@@ -1432,6 +1542,7 @@ if(location.hash==='#seasons'){setTab(3);draw()}
 if(location.hash==='#events')eventsOpen();if(location.hash==='#eclipses')list();if(location.hash==='#moons')calendarOpen()
 </script><script>
 const releases=[
+ ['2.2.0','2026/12/30','地上観測で月の色・明るさ・扁平化と夕焼けを再現。肉眼イメージとカメラ視点、大気の透明度、風景の切り替え、月の出から入りまでの再生を追加しました。'],
  ['2.1.0','2026/12/30','月の比較を年選択式に変更。今日の月、年間一覧、東京タワーの夜景比較、満月の記録室、月の距離と惑星の置き換え実験を追加しました。'],
  ['2.0.1','2026/12/30','天体の図のすぐ下に時間スライダーを移し、日時の横に「現在に戻る」を配置しました。スマホの横画面は図と操作を左右に並べ、拡大表示でも時間を動かせます。日食・月食で6時間の目盛りが空になる不具合も修正しました。'],
  ['2.0.0','2026/12/30','地上観測と月・太陽の出入り、視点を回せる3D宇宙、満月の大きさ比較、天体カレンダーを追加しました。皆既日食時のコロナを模式表示し、起動中の新版のお知らせにも対応しました。'],
